@@ -29,7 +29,8 @@
 <script>
 (async function(){
   const params = new URLSearchParams(location.search);
-  const id = params.get('id');
+  const ALIASES = { 'kofi-annan': 'sernam' };   // old links keep working
+  const id = ALIASES[params.get('id')] || params.get('id');
   const root = document.getElementById('root');
   let PATTERNS = [];
   try {
