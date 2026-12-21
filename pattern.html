@@ -120,6 +120,10 @@
       `}
     </div>
 
+    ${new Date() < new Date('2027-01-05T00:00:00Z') ? `
+    <div style="margin:22px 20px 0;padding:14px 16px;border:1px solid #FEC502;border-radius:12px;background:rgba(254,197,2,.08);font:14px/1.55 Inter,sans-serif;color:#eee">
+      <strong style="color:#FEC502">Orders are still open.</strong> Production resumes on <strong>Tuesday, 5 January 2027</strong>. Place your order on our website now and it joins our production queue.
+    </div>` : ''}
     <div class="actions">
       <a class="btn-cta gold" id="orderWebsiteBtn" href="${buildOrderUrl()}" target="_blank" rel="noopener">Order Directly on Website</a>
       <a class="btn-cta whatsapp" id="orderWaBtn" href="${buildWaUrl()}" target="_blank" rel="noopener">
