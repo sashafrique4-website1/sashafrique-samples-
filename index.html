@@ -86,7 +86,6 @@
 <section class="flyers" aria-label="Sash Afrique flyers">
   <div class="flyer-track" id="flyerTrack">
     <button class="flyer" type="button"><img src="flyer-merry-christmas.jpg" alt="Merry Christmas from Sash Afrique. Celebrating the season of love, gratitude and the people who make our journey meaningful." loading="eager"></button>
-    <button class="flyer" type="button"><img src="flyer-production-break.jpg" alt="Important notice: production is on a short break and resumes on Tuesday, 5 January 2027. Prices will be adjusted effective 5 January 2027." loading="eager"></button>
     <button class="flyer" type="button"><img src="flyer-no-box.jpg" alt="Our standard embroidery offer does not come in our Signature Box." loading="lazy"></button>
     <button class="flyer" type="button"><img src="flyer-mockup.jpg" alt="Want to see a mock-up of your sash? Create and preview it instantly on sashafrique.com when you place your order." loading="lazy"></button>
     <button class="flyer" type="button"><img src="flyer-sms-ready.jpg" alt="Your order is ready? You'll receive an SMS on your phone." loading="lazy"></button>
@@ -143,7 +142,7 @@ window.PROMO = {
     ],
     deliveryTitle: "Group delivery to your school",
     deliveryNote: "Your whole group's sashes are delivered to your school together, in one trip. The delivery cost depends on your school's location and is confirmed when you order.",
-    examplePrice: 120,           // price used in the "see your saving" example (embroidery price)
+    examplePrice: 130,           // price used in the "see your saving" example (embroidery price)
     cta: "Place a group order on our website",
     footnote: "Discounts apply to orders placed on our website only. Orders made through WhatsApp, phone or in person do not qualify. Group discounts apply to groups of 30 or more."
   }
@@ -168,7 +167,7 @@ window.PROMO = {
   function shortMethod(method){ return (method || '').split(' ')[0]; }
 
   /* Builds the rows for the on-image price tag.
-     - Distinct prices (e.g. standard: 120 embroidery / 150 woven) -> one row per price, each labelled.
+     - Distinct prices (e.g. standard: 130 embroidery / 150 woven) -> one row per price, each labelled.
      - One price shared across methods (e.g. premium: 220 either way) -> a single big row, no label split.
      - One price option only (e.g. specials: embroidery only) -> a single row, labelled. */
   function priceTagRows(p){
