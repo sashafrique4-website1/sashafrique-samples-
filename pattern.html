@@ -65,10 +65,10 @@
     return `https://wa.me/233240110854?text=${encodeURIComponent(message)}`;
   }
   function buildOrderUrl(){
-    if (selectedIdx === -1) return orderUrl;
+    if (selectedIdx === -1) return `order.html?id=${encodeURIComponent(pattern.id)}`;
     const o = priceOptions[selectedIdx];
-    const params = new URLSearchParams({ pattern: pattern.name, tier: pattern.tier || '', method: o.method, price: o.price });
-    return `${orderUrl}?${params.toString()}`;
+    const m = /woven/i.test(o.method) && !/embroidery/i.test(o.method) ? 'woven' : 'embroidery';
+    return `order.html?id=${encodeURIComponent(pattern.id)}&m=${m}`;
   }
 
   root.innerHTML = `
@@ -122,21 +122,20 @@
 
     ${new Date() < new Date('2027-01-05T00:00:00Z') ? `
     <div style="margin:22px 20px 0;padding:14px 16px;border:1px solid #FEC502;border-radius:12px;background:rgba(254,197,2,.08);font:14px/1.55 Inter,sans-serif;color:#eee">
-      <strong style="color:#FEC502">Orders are still open.</strong> Production resumes on <strong>Tuesday, 5 January 2027</strong>. Place your order on our website now and it joins our production queue.
+      <strong style="color:#FEC502">Orders are still open.</strong> Production resumes on <strong>Tuesday, 5 January 2027</strong>. Order now and your sash joins our production queue.
     </div>` : ''}
     <div class="why-web">
-      <div class="why-title">Why order on our website</div>
+      <div class="why-title">Order in 4 quick steps</div>
       <ul>
-        <li>See a preview of your sash before you order</li>
-        <li>Choose your text and logos yourself, at your own pace</li>
-        <li>Your order goes straight into our production queue</li>
-        <li>Track your order with the link we send you by SMS</li>
-        <li>Group discounts apply to website orders only</li>
+        <li>Add your name, course, logo and one extra: a Bible verse, quote or Adinkra</li>
+        <li>See a preview of your sash before you pay</li>
+        <li>Pay with Mobile Money or card</li>
+        <li>Get your order number and ready date by SMS straight away</li>
       </ul>
     </div>
 
     <div class="actions">
-      <a class="btn-cta gold" id="orderWebsiteBtn" href="${buildOrderUrl()}" target="_blank" rel="noopener">Place Your Order on Our Website</a>
+      <a class="btn-cta gold" id="orderWebsiteBtn" href="${buildOrderUrl()}">Order this sash</a>
       <a class="wa-link" id="orderWaBtn" href="${buildWaUrl()}" target="_blank" rel="noopener">Have a question? <u>Chat with us on WhatsApp</u></a>
     </div>
   `;

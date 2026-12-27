@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Order your sash — Sash Afrique</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="order.css">
+</head>
+<body class="view-order">
+
+<div class="topbar">
+  <a class="back" id="backLink" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    <span id="backText">Pattern</span>
+  </a>
+  <img class="brand-mark" src="logo.png" alt="Sash Afrique">
+</div>
+
+<div class="steps" aria-label="Order progress">
+  <div class="steps-bar"><span id="stepsFill"></span></div>
+  <div class="steps-label"><span id="stepNum">Step 1 of 4</span> · <span id="stepName">Your sash</span></div>
+</div>
+
+<main id="app"><p class="loading">Loading…</p></main>
+
+<div class="paybar" id="paybar" hidden>
+  <div class="paybar-total"><span class="paybar-label">Total</span><span class="paybar-amount" id="barTotal">₵0</span></div>
+  <button type="button" class="paybar-btn" id="nextBtn">Continue</button>
+</div>
+
+<div class="sheet" id="previewSheet" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2 id="pvTitle">Your sash preview</h2><button type="button" class="sheet-x" id="pvClose" aria-label="Close preview">×</button></div>
+    <div id="pvBody"></div>
+    <p class="pv-note">An illustration to check your details. Our team lays out the final sash and keeps your wording exactly as written.</p>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Sash Afrique samples-page ordering.
+   Nothing is saved until Paystack confirms payment: this page only sends
+   the choices to our server, which works out the price and opens Paystack.
+   ===================================================================== */
+const API_URL = 'PASTE_WEB_APP_URL_HERE';
+const WHATSAPP = '233240110854';
+const STATE_KEY = 'sa_order_v1', LOGO_KEY = 'sa_order_logo_v1';
+const ADINKRA = ['Gye Nyame','Sankofa','Nyame Dua','Dwennimmen','Akoma','Adinkrahene','Nkyinkyim','Funtunfunefu Denkyemfunefu','Ese Ne Tekrema','Mate Masie','Aya','Hye Won Hye','Eban','Duafe','Bese Saka','Nsoromma','Akoben','Osram Ne Nsoromma','Odo Nnyew Fie Kwan','Nkonsonkonson','Nyansapo','Fawohodie','Boa Me Na Me Mmoa Wo','Ananse Ntontan'];
+const STEPS = ['Your sash', 'What goes on it', 'Delivery', 'Review & pay'];
+const EXPRESS_PCT = 50;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₵' + (Math.round(n * 100) / 100).toLocaleString('en-GH', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+
+let P = null;          // the pattern
+let S = {};            // the order being built
+let step = 0;
+let quote = null;      // server price + ready date for the review step
+
+function save(){ try{ sessionStorage.setItem(STATE_KEY, JSON.stringify({ ...S, step })); }catch(e){} }
+function load(){ try{ return JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); }catch(e){ return null; } }
+function logo(){ try{ return sessionStorage.getItem(LOGO_KEY) || ''; }catch(e){ return ''; } }
+
+/* ---------------- pricing (shown here; the server re-checks) ---------------- */
+function modeOption(mode){
+  return (P.priceOptions || []).find(o => String(o.method).toLowerCase().includes(mode));
+}
+function modes(){
+  return ['embroidery','woven'].filter(m => modeOption(m));
+}
+function basePrice(){ const o = modeOption(S.mode); return o ? Number(o.price) : 0; }
+function total(){ const b = basePrice(); return S.express ? Math.round(b * (1 + EXPRESS_PCT/100) * 100) / 100 : b; }
+
+/* ---------------- woven limits: 4 words, 9 letters a word ---------------- */
+function wovenIssue(text){
+  if (S.mode !== 'woven' || !text) return '';
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 4) return `Woven text can have at most 4 words (you have ${words.length}).`;
+  const long = words.find(w => w.replace(/[^A-Za-z0-9]/g,'').length > 9);
+  if (long) return `"${long}" is longer than 9 letters, too long to weave.`;
+  return '';
+}
+
+/* ---------------- boot ---------------- */
+(async function(){
+  const q = new URLSearchParams(location.search);
+  let list = [];
+  try { list = (await (await fetch('patterns.json')).json()).patterns || []; }
+  catch(e){ $('#app').innerHTML = `<p class="loading">Could not load the patterns. Please refresh.</p>`; return; }
+  const saved = load();
+  const id = q.get('id') || (saved && saved.patternId);
+  P = list.find(p => p.id === id);
+  if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
+  $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
+  const fresh = { patternId: P.id, mode: modes()[0], express: false, nameOnSash:'', course:'', institution:'', classYear:'',
+    extraType:'none', extraText:'', logoChoice:'none', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
+  S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : fresh;
+  if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
+  if (!modes().includes(S.mode)) S.mode = modes()[0];
+  step = (saved && saved.patternId === P.id && q.get('resume')) ? Math.min(saved.step || 0, 3) : 0;
+  if (!S.mode){ $('#app').innerHTML = `<div class="card"><p>This pattern can't be ordered online yet. <a href="https://wa.me/${WHATSAPP}">Chat with us on WhatsApp</a>.</p></div>`; return; }
+  $('#paybar').hidden = false;
+  render();
+})();
+
+/* ---------------- rendering ---------------- */
+function render(){
+  $('#stepsFill').style.width = ((step + 1) / STEPS.length * 100) + '%';
+  $('#stepNum').textContent = `Step ${step + 1} of ${STEPS.length}`;
+  $('#stepName').textContent = STEPS[step];
+  $('#backText').textContent = step === 0 ? 'Pattern' : 'Back';
+  $('#barTotal').textContent = money(total());
+  $('#nextBtn').textContent = step === 3 ? `Pay ${money(total())}` : 'Continue';
+  $('#nextBtn').disabled = false;
+  const views = [viewSash, viewText, viewDelivery, viewReview];
+  $('#app').innerHTML = views[step]();
+  bind();
+  window.scrollTo({ top: 0 });
+  save();
+  if (step === 3) loadQuote();
+}
+
+function img(){ return (P.images && P.images[0]) || ''; }
+
+function viewSash(){
+  const ms = modes();
+  return `
+  <section class="hero-mini">
+    <img src="${esc(img())}" alt="${esc(P.name)} kente pattern">
+    <div><div class="eyebrow">${esc(P.tier === 'premium' ? 'Premium kente' : 'Graduation collection')}</div>
+    <h1>${esc(P.name)}</h1>
+    <a class="link" href="index.html">Change pattern</a></div>
+  </section>
+
+  <h2 class="q">How should your words be made?</h2>
+  <div class="choices">
+    ${ms.map(m => {
+      const o = modeOption(m);
+      return `<button type="button" class="choice${S.mode === m ? ' on' : ''}" data-mode="${m}" aria-pressed="${S.mode === m}">
+        <span class="dot"></span>
+        <span class="c-main"><b>${m === 'woven' ? 'Woven' : 'Embroidery'}</b>
+        <small>${m === 'woven' ? 'Woven into the kente on the loom. Up to 4 words, 9 letters each. Comes in a box.' : 'Stitched on after weaving. Longer text, adjustable font. Comes in an envelope.'}</small></span>
+        <span class="c-price">${money(Number(o.price))}</span>
+      </button>`; }).join('')}
+  </div>
+
+  <h2 class="q">When do you need it?</h2>
+  <div class="choices">
+    <button type="button" class="choice${!S.express ? ' on' : ''}" data-express="0" aria-pressed="${!S.express}">
+      <span class="dot"></span><span class="c-main"><b>Standard</b><small>Ready in 4–5 working days</small></span><span class="c-price">${money(basePrice())}</span>
+    </button>
+    <button type="button" class="choice${S.express ? ' on' : ''}" data-express="1" aria-pressed="${S.express}">
+      <span class="dot"></span><span class="c-main"><b>Express</b><small>Ready in 2 working days. Adds ${EXPRESS_PCT}%.</small></span><span class="c-price">${money(basePrice() * (1 + EXPRESS_PCT/100))}</span>
+    </button>
+  </div>
+  <p class="fine">Working days exclude weekends and public holidays. Your payment confirms your order.</p>`;
+}
+
+function field(id, label, value, opts = {}){
+  const tag = opts.area ? 'textarea' : 'input';
+  const attrs = `id="${id}" name="${id}" ${opts.type ? `type="${opts.type}"` : 'type="text"'} ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${opts.autocomplete ? `autocomplete="${opts.autocomplete}"` : 'autocomplete="off"'} ${opts.max ? `maxlength="${opts.max}"` : ''} placeholder="${esc(opts.ph || '')}"`;
+  return `<label class="field"><span>${label}${opts.req ? ' <i>*</i>' : ' <em>optional</em>'}</span>
+    ${opts.area ? `<textarea ${attrs} rows="3">${esc(value)}</textarea>` : `<input ${attrs} value="${esc(value)}">`}
+    ${opts.hint ? `<small class="hint" id="${id}Hint">${opts.hint}</small>` : `<small class="hint" id="${id}Hint"></small>`}
+  </label>`;
+}
+
+function viewText(){
+  const t = S.extraType;
+  return `
+  <h2 class="q">What goes on your sash?</h2>
+  ${S.mode === 'woven' ? `<p class="notice">Woven text: up to 4 words, 9 letters per word, on each line. For more, choose embroidery in step 1.</p>` : ''}
+  ${field('nameOnSash', 'Name on the sash', S.nameOnSash, { req:true, max:60, ph:'e.g. Kathleen Abena Adu-Gyamfi' })}
+  ${field('course', 'Course or programme', S.course, { max:80, ph:'e.g. Master of Human Resource Management' })}
+  ${field('institution', 'School or institution', S.institution, { max:100, ph:'e.g. GIMPA' })}
+  ${field('classYear', 'Class or year', S.classYear, { max:30, ph:'e.g. Class of 2027' })}
+
+  <h2 class="q">Add one more thing <small>(choose one)</small></h2>
+  <div class="seg" role="radiogroup" aria-label="Extra element">
+    ${[['none','Nothing'],['verse','Bible verse'],['quote','Quote'],['adinkra','Adinkra']].map(([k,l]) =>
+      `<button type="button" role="radio" aria-checked="${t===k}" class="seg-b${t===k?' on':''}" data-extra="${k}">${l}</button>`).join('')}
+  </div>
+  ${t === 'verse' ? field('extraText', 'Your Bible verse', S.extraText, { req:true, area:true, max:160, ph:'e.g. Hitherto hath the LORD helped us. 1 Samuel 7:12' }) : ''}
+  ${t === 'quote' ? field('extraText', 'Your quote or personal statement', S.extraText, { req:true, area:true, max:160, ph:'e.g. Dad, I wish you were here.' }) : ''}
+  ${t === 'adinkra' ? `<label class="field"><span>Adinkra symbol <i>*</i></span>
+    <select id="extraText"><option value="">Choose a symbol</option>${ADINKRA.map(a => `<option${S.extraText===a?' selected':''}>${a}</option>`).join('')}</select>
+    <small class="hint" id="extraTextHint"></small></label>` : ''}
+
+  <h2 class="q">School logo</h2>
+  <div class="seg" role="radiogroup" aria-label="Logo">
+    ${[['upload','Upload it'],['find','Find it for me'],['none','No logo']].map(([k,l]) =>
+      `<button type="button" role="radio" aria-checked="${S.logoChoice===k}" class="seg-b${S.logoChoice===k?' on':''}" data-logo="${k}">${l}</button>`).join('')}
+  </div>
+  ${S.logoChoice === 'upload' ? `<label class="upload"><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+     ${logo() ? `<img src="${logo()}" alt="Your logo"><span>Tap to change the logo</span>` : `<span class="up-ico">＋</span><span>Tap to upload your logo (PNG or JPG)</span>`}</label>` : ''}
+  ${S.logoChoice === 'find' ? `<p class="fine">We'll find your school's official logo. Make sure your school's name is filled in above.</p>` : ''}
+  <p class="err" id="formErr" role="alert"></p>`;
+}
+
+function viewDelivery(){
+  return `
+  <h2 class="q">Where should we deliver?</h2>
+  ${field('achieverName', 'Your full name', S.achieverName, { req:true, max:80, autocomplete:'name' })}
+  ${field('phone', 'Phone number', S.phone, { req:true, type:'tel', inputmode:'tel', autocomplete:'tel', max:20, ph:'024 000 0000', hint:'We text your order number and ready date to this number.' })}
+  ${field('email', 'Email', S.email, { type:'email', inputmode:'email', autocomplete:'email', max:120, hint:'For your Paystack receipt.' })}
+  ${field('deliveryArea', 'Town or city', S.deliveryArea, { req:true, max:60, ph:'e.g. Accra, Kumasi, Ho', autocomplete:'address-level2' })}
+  ${field('deliveryAddress', 'Area and landmark', S.deliveryAddress, { req:true, area:true, max:200, ph:'e.g. East Legon, near A&C Mall' })}
+  <p class="fine">Delivery is not included in this payment. We deliver by Uber or Yango in Accra and by bus outside Accra, and we'll confirm the delivery cost when your sash is ready.</p>
+  <p class="err" id="formErr" role="alert"></p>`;
+}
+
+function line(label, value){ return value ? `<div class="row"><span>${label}</span><b>${esc(value)}</b></div>` : ''; }
+
+function viewReview(){
+  const extraLabel = { verse:'Bible verse', quote:'Quote', adinkra:'Adinkra' }[S.extraType];
+  return `
+  <section class="hero-mini">
+    <img src="${esc(img())}" alt="">
+    <div><div class="eyebrow">Your order</div><h1>${esc(P.name)}</h1>
+    <button type="button" class="link" id="openPreview">See a preview of your sash</button></div>
+  </section>
+  <div class="card">
+    <h3>Sash <button type="button" class="edit" data-go="0">Edit</button></h3>
+    ${line('Inscription', S.mode === 'woven' ? 'Woven' : 'Embroidery')}
+    ${line('Delivery speed', S.express ? 'Express (2 working days)' : 'Standard (4–5 working days)')}
+  </div>
+  <div class="card">
+    <h3>On the sash <button type="button" class="edit" data-go="1">Edit</button></h3>
+    ${line('Name', S.nameOnSash)}${line('Course', S.course)}${line('School', S.institution)}${line('Class', S.classYear)}
+    ${extraLabel ? line(extraLabel, S.extraText) : ''}
+    ${line('Logo', { upload: logo() ? 'Uploaded' : 'Upload missing', find: 'We will find it', none: 'No logo' }[S.logoChoice])}
+  </div>
+  <div class="card">
+    <h3>Delivery <button type="button" class="edit" data-go="2">Edit</button></h3>
+    ${line('Name', S.achieverName)}${line('Phone', S.phone)}${line('Email', S.email)}${line('Deliver to', [S.deliveryAddress, S.deliveryArea].filter(Boolean).join(', '))}
+  </div>
+  <div class="card total-card">
+    ${line('Sash', money(basePrice()))}
+    ${S.express ? line(`Express (+${EXPRESS_PCT}%)`, money(total() - basePrice())) : ''}
+    <div class="row grand"><span>Total to pay</span><b>${money(total())}</b></div>
+    <div class="row"><span>Expected ready date</span><b id="readyDate">Checking…</b></div>
+  </div>
+  <div class="card paywith">
+    <h3>Payment</h3>
+    <p>You'll pay securely with <b>Mobile Money</b> (MTN, Telecel, AirtelTigo) or <b>card</b> through Paystack. Approve the prompt on your phone to finish.</p>
+    <p class="fine">Your payment confirms your order. Straight after, you get an SMS with your order number and ready date.</p>
+  </div>
+  <p class="err" id="formErr" role="alert"></p>
+  <a class="help" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about ordering the ' + P.name + ' pattern.')}" target="_blank" rel="noopener">Have a question? Chat with us on WhatsApp</a>`;
+}
+
+/* ---------------- events ---------------- */
+function bind(){
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; render(); });
+  document.querySelectorAll('[data-express]').forEach(b => b.onclick = () => { S.express = b.dataset.express === '1'; render(); });
+  document.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => { collect(); if (S.extraType !== b.dataset.extra){ S.extraType = b.dataset.extra; S.extraText = ''; } render(); });
+  document.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => { collect(); S.logoChoice = b.dataset.logo; render(); });
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
+  document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); }));
+  const f = $('#logoFile'); if (f) f.onchange = () => readLogo(f.files[0]);
+  const pv = $('#openPreview'); if (pv) pv.onclick = openPreview;
+  liveHints();
+}
+function collect(){
+  ['nameOnSash','course','institution','classYear','extraText','achieverName','phone','email','deliveryArea','deliveryAddress']
+    .forEach(k => { const el = document.getElementById(k); if (el) S[k] = el.value; });
+}
+function liveHints(){
+  ['nameOnSash','course','classYear'].forEach(k => {
+    const h = document.getElementById(k + 'Hint'); if (!h) return;
+    const issue = wovenIssue(S[k]); h.textContent = issue; h.classList.toggle('bad', !!issue);
+  });
+  const xh = document.getElementById('extraTextHint');
+  if (xh && (S.extraType === 'verse' || S.extraType === 'quote')){
+    const issue = wovenIssue(S.extraText);
+    xh.textContent = issue || (S.extraText ? `${S.extraText.length}/160 characters` : '');
+    xh.classList.toggle('bad', !!issue);
+  }
+}
+
+function readLogo(file){
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)){ showErr('Please upload a PNG or JPG image.'); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 700, k = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const data = file.type === 'image/jpeg' ? c.toDataURL('image/jpeg', 0.88) : c.toDataURL('image/png');
+      try { sessionStorage.setItem(LOGO_KEY, data); } catch(e){ showErr('That image is too large. Try a smaller one.'); return; }
+      collect(); render();
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function showErr(msg){ const e = $('#formErr'); if (e){ e.textContent = msg; e.scrollIntoView({ behavior:'smooth', block:'center' }); } }
+
+function validate(){
+  collect();
+  if (step === 1){
+    if (!S.nameOnSash.trim()) return 'Enter the name to go on the sash.';
+    for (const k of ['nameOnSash','course','classYear']) { const i = wovenIssue(S[k]); if (i) return i; }
+    if (S.extraType !== 'none' && !S.extraText.trim()) return S.extraType === 'adinkra' ? 'Choose an Adinkra symbol.' : `Add your ${S.extraType}, or choose Nothing.`;
+    if (S.extraType === 'verse' || S.extraType === 'quote'){ const i = wovenIssue(S.extraText); if (i) return i; }
+    if (S.logoChoice === 'upload' && !logo()) return 'Upload your logo, or choose "Find it for me".';
+    if (S.logoChoice === 'find' && !S.institution.trim()) return "Enter your school's name so we can find its logo.";
+  }
+  if (step === 2){
+    if (!S.achieverName.trim()) return 'Enter your full name.';
+    const d = S.phone.replace(/\D/g,'').replace(/^233/, '0');
+    if (!/^0?[235]\d{8}$/.test(d)) return 'Enter a valid Ghana phone number, e.g. 024 000 0000.';
+    if (S.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email)) return 'That email address does not look right.';
+    if (!S.deliveryArea.trim() || !S.deliveryAddress.trim()) return 'Enter your town and the area or landmark for delivery.';
+  }
+  return '';
+}
+
+$('#nextBtn').onclick = async () => {
+  const problem = validate();
+  if (problem){ showErr(problem); return; }
+  if (step < 3){ step++; render(); return; }
+  await pay();
+};
+$('#backLink').addEventListener('click', e => { if (step > 0){ e.preventDefault(); collect(); step--; render(); } });
+
+/* ---------------- server calls ---------------- */
+async function api(body){
+  if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw new Error('Online ordering is being set up. Please chat with us on WhatsApp for now.');
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error || 'Something went wrong. Please try again.');
+  return out.data;
+}
+function orderPayload(){
+  const o = { ...S }; delete o.step; return o;
+}
+async function loadQuote(){
+  try {
+    quote = await api({ action:'quote', order: orderPayload() });
+    const el = $('#readyDate'); if (el) el.textContent = quote.readyDate;
+    if (Math.abs(quote.total - total()) > 0.01){ $('#barTotal').textContent = money(quote.total); $('#nextBtn').textContent = `Pay ${money(quote.total)}`; }
+  } catch(e){ const el = $('#readyDate'); if (el) el.textContent = S.express ? '2 working days after payment' : '4–5 working days after payment'; }
+}
+async function pay(){
+  const btn = $('#nextBtn');
+  btn.disabled = true; btn.textContent = 'Opening Paystack…';
+  try {
+    const d = await api({ action:'init', order: orderPayload() });
+    save();
+    location.href = d.authorizationUrl;            // Paystack's secure checkout, then back to order-done.html
+  } catch(e){
+    showErr(e.message);
+    btn.disabled = false; btn.textContent = `Pay ${money(total())}`;
+  }
+}
+
+/* ---------------- preview ---------------- */
+function openPreview(){
+  const extra = S.extraType === 'adinkra' ? `<div class="pv-adinkra">${esc(S.extraText)}<small>Adinkra</small></div>`
+             : (S.extraType === 'verse' || S.extraType === 'quote') ? `<div class="pv-words">${esc(S.extraText)}</div>` : '';
+  const lg = S.logoChoice === 'upload' && logo() ? `<img class="pv-logo" src="${logo()}" alt="Logo">`
+           : S.logoChoice === 'find' ? `<div class="pv-logo pv-logo-ph">${esc(S.institution || 'School')} logo</div>` : '';
+  const side = (inner) => `<div class="pv-side"><div class="pv-kente" style="background-image:url('${esc(img())}')"></div>
+    <div class="pv-mid ${S.mode}">${inner}</div><div class="pv-kente" style="background-image:url('${esc(img())}')"></div></div>`;
+  $('#pvBody').innerHTML = `<div class="pv">
+    ${side(`<div class="pv-name">${esc(S.nameOnSash)}</div>${S.course ? `<div class="pv-small">${esc(S.course)}</div>` : ''}`)}
+    ${side(`${lg}${S.institution ? `<div class="pv-small">${esc(S.institution)}</div>` : ''}${S.classYear ? `<div class="pv-small">${esc(S.classYear)}</div>` : ''}${extra}`)}
+  </div>
+  <p class="pv-meta">${esc(P.name)} · ${S.mode === 'woven' ? 'Woven' : 'Embroidery'}${S.express ? ' · Express' : ''}</p>`;
+  $('#previewSheet').hidden = false;
+  $('#pvClose').focus();
+}
+$('#pvClose').onclick = () => { $('#previewSheet').hidden = true; };
+$('#previewSheet').addEventListener('click', e => { if (e.target.id === 'previewSheet') $('#previewSheet').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#previewSheet').hidden = true; });
+</script>
+</body>
+</html>
