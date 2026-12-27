@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Payments to check — Sash Afrique</title>
+<meta name="theme-color" content="#0a0a0a">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="order.css">
+<style>
+  .adm{ max-width:620px; margin:0 auto; padding:16px; }
+  .adm h1{ font-family:var(--serif); font-size:24px; margin:4px 0 4px; }
+  .tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+  .pcard{ background:var(--panel); border:1px solid var(--hairline); border-radius:var(--radius); padding:14px; margin:12px 0; }
+  .ptop{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .ptop b{ font-size:16px; }
+  .pamt{ font-family:var(--mono); color:var(--gold); font-size:20px; font-weight:600; }
+  .txn{ margin:10px 0; padding:10px 12px; background:#000; border:1px dashed #555; border-radius:10px; font-size:13px; color:var(--ink-muted); }
+  .txn b{ display:block; font-family:var(--mono); font-size:19px; color:#fff; letter-spacing:.03em; margin-top:2px; overflow-wrap:anywhere; }
+  .meta{ font-size:13px; color:var(--ink-muted); line-height:1.5; }
+  details{ margin-top:8px; font-size:13.5px; }
+  summary{ cursor:pointer; color:var(--gold); min-height:36px; display:flex; align-items:center; }
+  .acts{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .bt{ min-height:48px; border-radius:999px; border:0; font:700 15px var(--sans); cursor:pointer; }
+  .bt.ok{ background:var(--gold); color:#000; }
+  .bt.no{ background:none; border:1.5px solid #6b2a2a; color:#ff9b9b; }
+  .bt:disabled{ opacity:.5; }
+  .empty{ text-align:center; color:var(--ink-muted); padding:40px 10px; }
+  .login{ max-width:380px; margin:60px auto; padding:0 18px; }
+  .tag{ display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#333; color:#fff; margin-left:6px; }
+  .tag.exp{ background:var(--gold); color:#000; }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#fff; color:#000; padding:12px 18px; border-radius:999px; font-weight:600; font-size:14px; z-index:200; }
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand-name">Sash Afrique <span>Finance</span></span><button type="button" class="topbar-link" id="logout" hidden style="background:none;color:#ddd;cursor:pointer">Sign out</button></div>
+<main id="root"></main>
+<script>
+const API_URL = 'PASTE_WEB_APP_URL_HERE';
+const TOKEN_KEY = 'sa_admin_token';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₵' + Number(n).toFixed(2);
+let tab = 'pending', data = null;
+const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
+
+async function api(body){
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, token: token() }) });
+  const out = await res.json();
+  if (!out.ok){ if (/sign in again/i.test(out.error)){ sessionStorage.removeItem(TOKEN_KEY); showLogin(out.error); } throw new Error(out.error); }
+  return out.data;
+}
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function when(s){ const d = new Date(String(s).slice(0,19) + 'Z'); return isNaN(d) ? esc(s) : d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Africa/Accra' }); }
+
+function showLogin(msg){
+  $('#logout').hidden = true;
+  $('#root').innerHTML = `<div class="login"><h1 style="font-family:var(--serif)">Payments to check</h1>
+    <p class="fine">Sign in to confirm or reject MoMo payments from the samples page.</p>
+    <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password"></label>
+    <button class="bt ok" style="width:100%" id="go">Sign in</button><p class="err" id="lerr">${esc(msg || '')}</p></div>`;
+  const go = async () => { $('#go').disabled = true; try { const d = await api({ action:'adminLogin', password: $('#pw').value }); sessionStorage.setItem(TOKEN_KEY, d.token); load(); } catch(e){ $('#lerr').textContent = e.message; $('#go').disabled = false; } };
+  $('#go').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+async function load(){
+  $('#logout').hidden = false;
+  $('#root').innerHTML = `<div class="adm"><p class="fine">Loading…</p></div>`;
+  try { data = await api({ action:'adminList' }); render(); } catch(e){ if (token()) $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
+}
+
+function details(r){
+  const extra = { verse:'Bible verse', quote:'Quote', adinkra:'Adinkra' }[r.extra_type];
+  return `<details><summary>Sash details</summary>
+    <div class="row"><span>Pattern</span><b>${esc(r.pattern_name)} · ${esc(r.mode)}</b></div>
+    <div class="row"><span>Name</span><b>${esc(r.name_on_sash)}</b></div>
+    ${r.course ? `<div class="row"><span>Course</span><b>${esc(r.course)}</b></div>` : ''}
+    <div class="row"><span>Logo</span><b>${r.logo_choice === 'find' ? esc(r.institution) + (r.logo_both_sides === 'Yes' ? ', both sides' : '') : 'None'}</b></div>
+    ${extra ? `<div class="row"><span>${extra}</span><b>${esc(r.extra_text)}</b></div>` : ''}
+    <div class="row"><span>Deliver to</span><b>${esc(r.delivery_address)}, ${esc(r.delivery_area)}</b></div>
+  </details>`;
+}
+
+function render(){
+  const p = data.pending, o = data.orders;
+  $('#root').innerHTML = `<div class="adm">
+    <h1>${tab === 'pending' ? 'Payments to check' : 'Confirmed orders'}</h1>
+    <p class="fine" style="margin-top:0">${tab === 'pending' ? `Check each one against the MoMo statement for ${esc(data.momoNumber || 'the Sash Afrique number')}. Only confirmed payments become orders.` : 'The latest 30. Update status in the Sheet.'}</p>
+    <div class="tabs"><button class="seg-b${tab==='pending'?' on':''}" data-tab="pending">To check (${p.length})</button><button class="seg-b${tab==='orders'?' on':''}" data-tab="orders">Orders</button></div>
+    ${tab === 'pending' ? (p.length ? p.map(r => `
+      <div class="pcard" data-ref="${esc(r.ref)}">
+        <div class="ptop"><b>${esc(r.achiever_name)}${r.express === 'Yes' ? '<span class="tag exp">EXPRESS</span>' : ''}</b><span class="pamt">${money(r.amount_due)}</span></div>
+        <div class="meta"><a href="tel:${esc(r.phone)}" style="color:#fff">${esc(r.phone)}</a> · sent ${when(r.submitted_at)}</div>
+        <div class="txn">MoMo Transaction ID<b>${esc(r.momo_txn)}</b>Paid from: ${esc(r.momo_sender)}</div>
+        ${details(r)}
+        <div class="acts"><button class="bt no" data-act="reject">Reject</button><button class="bt ok" data-act="confirm">Confirm payment</button></div>
+      </div>`).join('') : `<p class="empty">Nothing to check right now.</p>`)
+    : (o.length ? o.map(r => `
+      <div class="pcard">
+        <div class="ptop"><b>${esc(r.order_no)} · ${esc(r.achiever_name)}</b><span class="pamt">${money(r.amount_paid)}</span></div>
+        <div class="meta">${esc(r.status)} · ready ${esc(r.ready_date)} · SMS ${esc(r.sms_status)} · finance ${esc(r.finance_status)}</div>
+        ${details(r)}
+      </div>`).join('') : `<p class="empty">No orders yet.</p>`)}
+    <button class="bt no" style="width:100%;margin-top:8px;border-color:#444;color:#ddd" id="refresh">Refresh</button>
+  </div>`;
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  $('#refresh').onclick = load;
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b));
+}
+
+async function act(btn){
+  const card = btn.closest('[data-ref]'); const ref = card.dataset.ref;
+  const r = data.pending.find(x => x.ref === ref);
+  if (btn.dataset.act === 'confirm'){
+    if (!confirm(`Confirm ${money(r.amount_due)} from ${r.momo_sender}?\nMoMo ID ${r.momo_txn}\n\nOnly confirm if it's on the MoMo statement. The achiever gets their order number by SMS.`)) return;
+    card.querySelectorAll('button').forEach(b => b.disabled = true);
+    try { const d = await api({ action:'adminConfirm', ref }); toast(`${d.orderNo} created`); load(); }
+    catch(e){ toast(e.message); card.querySelectorAll('button').forEach(b => b.disabled = false); }
+  } else {
+    const reason = prompt(`Reject the payment from ${r.achiever_name}? They will get an SMS to check their payment.\n\nReason (optional):`, 'Payment not found on statement');
+    if (reason === null) return;
+    card.querySelectorAll('button').forEach(b => b.disabled = true);
+    try { await api({ action:'adminReject', ref, reason }); toast('Rejected'); load(); }
+    catch(e){ toast(e.message); card.querySelectorAll('button').forEach(b => b.disabled = false); }
+  }
+}
+
+$('#logout').onclick = () => { sessionStorage.removeItem(TOKEN_KEY); showLogin(); };
+token() ? load() : showLogin();
+</script>
+</body>
+</html>

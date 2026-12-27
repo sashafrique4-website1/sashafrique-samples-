@@ -143,3 +143,12 @@ main#app{ max-width:560px; margin:0 auto; padding:16px 16px 8px; }
 .ad-tile img{ width:44px; height:44px; filter:invert(1); }
 .sv-adinkra img{ filter:invert(1); }
 .woven-ink .sv-adinkra img{ filter:invert(72%) sepia(91%) saturate(1200%) hue-rotate(2deg) brightness(102%); }
+.pay-steps{ margin:4px 0 14px; padding-left:20px; font-size:14.5px; line-height:1.6; }
+.pay-steps li{ margin-bottom:8px; }
+.pay-steps .amt{ color:var(--gold); font-family:var(--mono); }
+.momo-box{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 4px; padding:10px 12px; background:#000; border:1.5px solid var(--gold); border-radius:12px; }
+.momo-box b{ font-family:var(--mono); font-size:20px; letter-spacing:.04em; }
+.copy{ background:var(--gold); color:#000; border:0; border-radius:999px; min-height:36px; padding:0 16px; font:700 13px var(--sans); cursor:pointer; }
+.momo-name{ display:block; font-size:13px; color:var(--ink-muted); }
+
+.paybar[hidden], .steps[hidden]{ display:none; }
