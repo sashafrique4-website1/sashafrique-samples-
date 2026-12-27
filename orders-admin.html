@@ -87,13 +87,13 @@ function render(){
   const p = data.pending, o = data.orders;
   $('#root').innerHTML = `<div class="adm">
     <h1>${tab === 'pending' ? 'Payments to check' : 'Confirmed orders'}</h1>
-    <p class="fine" style="margin-top:0">${tab === 'pending' ? `Check each one against the MoMo statement for ${esc(data.momoNumber || 'the Sash Afrique number')}. Only confirmed payments become orders.` : 'The latest 30. Update status in the Sheet.'}</p>
+    <p class="fine" style="margin-top:0">${tab === 'pending' ? `Check each one against the MoMo statement for ${esc(data.momoNumber || 'the Sash Afrique number')}. Only confirmed payments become orders.` : 'Update order status in the Financial OS (Samples Orders).'}</p>
     <div class="tabs"><button class="seg-b${tab==='pending'?' on':''}" data-tab="pending">To check (${p.length})</button><button class="seg-b${tab==='orders'?' on':''}" data-tab="orders">Orders</button></div>
     ${tab === 'pending' ? (p.length ? p.map(r => `
       <div class="pcard" data-ref="${esc(r.ref)}">
         <div class="ptop"><b>${esc(r.achiever_name)}${r.express === 'Yes' ? '<span class="tag exp">EXPRESS</span>' : ''}</b><span class="pamt">${money(r.amount_due)}</span></div>
         <div class="meta"><a href="tel:${esc(r.phone)}" style="color:#fff">${esc(r.phone)}</a> · sent ${when(r.submitted_at)}</div>
-        <div class="txn">MoMo Transaction ID<b>${esc(r.momo_txn)}</b>Paid from: ${esc(r.momo_sender)}</div>
+        <div class="txn">${r.pay_method === 'bank' ? 'Bank transfer reference' : 'MoMo Transaction ID'}${r.order_no ? ' · order ' + esc(r.order_no) : ''}<b>${esc(r.momo_txn)}</b>Paid from: ${esc(r.momo_sender)}</div>
         ${details(r)}
         <div class="acts"><button class="bt no" data-act="reject">Reject</button><button class="bt ok" data-act="confirm">Confirm payment</button></div>
       </div>`).join('') : `<p class="empty">Nothing to check right now.</p>`)
