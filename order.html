@@ -295,7 +295,11 @@ function logoText(){
 }
 function line(label, value){ return value ? `<div class="row"><span>${label}</span><b>${esc(value)}</b></div>` : ''; }
 
+function tidyState(){
+  if (S.logoChoice === 'find' && S.logoBothSides && S.extraType !== 'none'){ S.extraType = 'none'; S.extraText = ''; save(); }
+}
 function viewReview(){
+  tidyState();
   const extraLabel = { verse:'Bible verse', quote:'Quote', adinkra:'Adinkra' }[S.extraType];
   const bank = CFG && CFG.bank;
   const method = (S.payMethod === 'bank' && bank) ? 'bank' : 'momo';
@@ -361,7 +365,7 @@ function bind(){
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; render(); });
   document.querySelectorAll('[data-express]').forEach(b => b.onclick = () => { S.express = b.dataset.express === '1'; render(); });
   document.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => { collect(); if (S.extraType !== b.dataset.extra){ S.extraType = b.dataset.extra; S.extraText = ''; } render(); });
-  document.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => { collect(); S.logoChoice = b.dataset.logo; render(); });
+  document.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => { collect(); S.logoChoice = b.dataset.logo; if (S.logoChoice !== 'find') S.logoBothSides = false; render(); });
   document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; const y = window.scrollY; render(); window.scrollTo(0, y); });
   const more = $('#adinkraMore'); if (more) more.onclick = () => { collect(); S.adinkraAll = true; const y = window.scrollY; render(); window.scrollTo(0, y); };
   const srch = $('#adinkraSearch'); if (srch) srch.oninput = () => { S.adinkraSearch = srch.value; const grid = document.querySelector('.adinkra-grid'); const tmp = document.createElement('div'); tmp.innerHTML = adinkraPicker(); grid.replaceWith(tmp.querySelector('.adinkra-grid')); const m = $('#adinkraMore'); if (m) m.hidden = !!srch.value; bindTiles(); };
@@ -441,7 +445,11 @@ async function api(body){
   return out.data;
 }
 function orderPayload(){
-  const o = { ...S }; delete o.step; return o;
+  const o = { ...S }; delete o.step;
+  if (o.logoChoice !== 'find'){ o.logoBothSides = false; }
+  if (o.logoChoice === 'find' && o.logoBothSides){ o.extraType = 'none'; o.extraText = ''; }   // no room for an extra with two logos
+  if (!o.logoBothSides){ o.logoSecond = 'same'; o.institution2 = ''; }
+  return o;
 }
 async function loadQuote(){
   try {
