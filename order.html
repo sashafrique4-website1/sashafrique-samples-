@@ -99,7 +99,7 @@ function wovenIssue(text){
   if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
   $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
   const fresh = { patternId: P.id, mode: modes()[0], express: false, nameOnSash:'', course:'', institution:'',
-    extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
+    extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, logoSecond:'same', institution2:'', adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
   S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : fresh;
   if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
   if (!modes().includes(S.mode)) S.mode = modes()[0];
@@ -201,8 +201,13 @@ function viewText(){
       `<button type="button" role="radio" aria-checked="${S.logoChoice===k}" class="seg-b${S.logoChoice===k?' on':''}" data-logo="${k}">${l}</button>`).join('')}
   </div>
   ${S.logoChoice === 'find' ? field('institution', 'Your school or institution', S.institution, { req:true, max:100, ph:'e.g. GIMPA, KNUST, University of Ghana', hint:"Just type the name. We already have the logos." }) +
-    `<label class="check"><input type="checkbox" id="logoBothSides"${S.logoBothSides ? ' checked' : ''}><span>Put the logo on both sides of the sash</span></label>` : ''}
+    `<label class="check"><input type="checkbox" id="logoBothSides"${S.logoBothSides ? ' checked' : ''}><span>Put a logo on both sides of the sash</span></label>` +
+    (S.logoBothSides ? `<div class="seg" role="radiogroup" aria-label="Second logo">
+      ${[['same','Same logo'],['different','A different logo']].map(([k,l]) =>
+        `<button type="button" role="radio" aria-checked="${S.logoSecond===k}" class="seg-b${S.logoSecond===k?' on':''}" data-second="${k}">${l}</button>`).join('')}</div>` +
+      (S.logoSecond === 'different' ? field('institution2', 'School or institution for the other side', S.institution2, { req:true, max:100, ph:'e.g. KNUST' }) : '') : '') : ''}
 
+  ${S.logoChoice === 'find' && S.logoBothSides ? `<p class="notice">With a logo on both sides, there's no space for a Bible verse, quote or Adinkra. Untick the box above if you'd like one of those instead.</p>` : `
   <h2 class="q">Add one more thing <small>(choose one)</small></h2>
   <div class="seg" role="radiogroup" aria-label="Extra element">
     ${[['none','Nothing'],['verse','Bible verse'],['quote','Quote'],['adinkra','Adinkra']].map(([k,l]) =>
@@ -210,7 +215,7 @@ function viewText(){
   </div>
   ${t === 'verse' ? field('extraText', 'Your Bible verse', S.extraText, { req:true, area:true, max:160, ph:'e.g. Hitherto hath the LORD helped us. 1 Samuel 7:12' }) : ''}
   ${t === 'quote' ? field('extraText', 'Your quote or personal statement', S.extraText, { req:true, area:true, max:160, ph:'e.g. Dad, I wish you were here.' }) : ''}
-  ${t === 'adinkra' ? adinkraPicker() : ''}
+  ${t === 'adinkra' ? adinkraPicker() : ''}`}
   <p class="err" id="formErr" role="alert"></p>`;
 }
 
@@ -226,6 +231,11 @@ function viewDelivery(){
   <p class="err" id="formErr" role="alert"></p>`;
 }
 
+function logoText(){
+  if (S.logoChoice !== 'find') return 'No logo';
+  if (!S.logoBothSides) return S.institution || 'Not given';
+  return S.logoSecond === 'different' ? `${S.institution} on one side, ${S.institution2} on the other` : `${S.institution}, both sides`;
+}
 function line(label, value){ return value ? `<div class="row"><span>${label}</span><b>${esc(value)}</b></div>` : ''; }
 
 function viewReview(){
@@ -281,7 +291,7 @@ function viewReview(){
     <div class="sum-block"><h3>On the sash <button type="button" class="edit" data-go="1">Edit</button></h3>
       ${line('Name', S.nameOnSash)}${line('Course and year', S.course)}
       ${extraLabel ? line(extraLabel, S.extraText) : ''}
-      ${line('Logo', S.logoChoice === 'find' ? (S.institution || 'Not given') + (S.logoBothSides ? ', both sides' : '') : 'No logo')}</div>
+      ${line('Logo', logoText())}</div>
     <div class="sum-block"><h3>Delivery <button type="button" class="edit" data-go="2">Edit</button></h3>
       ${line('Name', S.achieverName)}${line('Phone', S.phone)}${line('Email', S.email)}${line('Deliver to', [S.deliveryAddress, S.deliveryArea].filter(Boolean).join(', '))}</div>
   </details>
@@ -298,7 +308,8 @@ function bind(){
   document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; const y = window.scrollY; render(); window.scrollTo(0, y); });
   const more = $('#adinkraMore'); if (more) more.onclick = () => { collect(); S.adinkraAll = true; const y = window.scrollY; render(); window.scrollTo(0, y); };
   const srch = $('#adinkraSearch'); if (srch) srch.oninput = () => { S.adinkraSearch = srch.value; const grid = document.querySelector('.adinkra-grid'); const tmp = document.createElement('div'); tmp.innerHTML = adinkraPicker(); grid.replaceWith(tmp.querySelector('.adinkra-grid')); const m = $('#adinkraMore'); if (m) m.hidden = !!srch.value; bindTiles(); };
-  const both = $('#logoBothSides'); if (both) both.onchange = () => { S.logoBothSides = both.checked; save(); };
+  const both = $('#logoBothSides'); if (both) both.onchange = () => { collect(); S.logoBothSides = both.checked; if (both.checked){ S.extraType = 'none'; S.extraText = ''; } const y = window.scrollY; render(); window.scrollTo(0, y); };
+  document.querySelectorAll('[data-second]').forEach(b => b.onclick = () => { collect(); S.logoSecond = b.dataset.second; const y = window.scrollY; render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
   document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); }));
   const pv = $('#openPreview'); if (pv) pv.onclick = openPreview;
@@ -310,7 +321,7 @@ function bindTiles(){
   document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; const y = window.scrollY; render(); window.scrollTo(0, y); });
 }
 function collect(){
-  ['nameOnSash','course','institution','extraText','achieverName','phone','email','deliveryArea','deliveryAddress','momoTxn','momoSender']
+  ['nameOnSash','course','institution','institution2','extraText','achieverName','phone','email','deliveryArea','deliveryAddress','momoTxn','momoSender']
     .forEach(k => { const el = document.getElementById(k); if (el) S[k] = el.value; });
 }
 function liveHints(){
@@ -336,6 +347,7 @@ function validate(){
     if (S.extraType !== 'none' && !S.extraText.trim()) return S.extraType === 'adinkra' ? 'Choose an Adinkra symbol.' : `Add your ${S.extraType}, or choose Nothing.`;
     if (S.extraType === 'verse' || S.extraType === 'quote'){ const i = wovenIssue(S.extraText); if (i) return i; }
     if (S.logoChoice === 'find' && !S.institution.trim()) return 'Type your school or institution for the logo, or choose No logo.';
+    if (S.logoChoice === 'find' && S.logoBothSides && S.logoSecond === 'different' && !(S.institution2 || '').trim()) return 'Type the school or institution for the other side.';
   }
   if (step === 2){
     if (!S.achieverName.trim()) return 'Enter your full name.';
@@ -475,13 +487,14 @@ function sashSvg(st){
   const extra = S.extraType === 'adinkra' ? `<div class="sv-adinkra"><img src="adinkra/${slug(S.extraText)}.svg" alt=""><span>${esc(S.extraText)}</span></div>`
               : (S.extraType === 'verse' || S.extraType === 'quote') ? `<div class="sv-words">${esc(S.extraText)}</div>` : '';
   const logo = S.logoChoice === 'find' ? `<div class="sv-logo">LOGO</div><div class="sv-small">${esc(S.institution || '')}</div>` : '';
+  const logo2 = S.logoChoice === 'find' && S.logoBothSides ? (S.logoSecond === 'different' ? `<div class="sv-logo">LOGO</div><div class="sv-small">${esc(S.institution2 || '')}</div>` : logo) : '';
   return `<svg viewBox="0 0 300 540" class="sash-svg" role="img" aria-label="Illustration of your sash">
     <defs><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
     <path d="M${LX},${TOP+10} C${LX},${TOP-50} ${RX+SW},${TOP-50} ${RX+SW},${TOP+10} L${RX},${TOP+10} C${RX},${TOP-22} ${LX+SW},${TOP-22} ${LX+SW},${TOP+10} Z" fill="${st.body}" stroke="#2a2a2a"/>
     ${[LX, RX].map(x => `<rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="${st.body}"/>${positions.map(y => band(x, y)).join('')}
       <rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="url(#shade)"/>
       ${Array.from({length:12}, (_, i) => `<line x1="${x + 3 + i*5.5}" y1="${BOT}" x2="${x + 3 + i*5.5}" y2="${BOT+14}" stroke="${st.bands[0] ? st.bands[0].c : '#FAB202'}" stroke-width="1.6"/>`).join('')}`).join('')}
-    ${fo(LX, upperTop, SW, upperH, (S.logoBothSides && logo ? logo : '') + extra)}
+    ${fo(LX, upperTop, SW, upperH, logo2 || extra)}
     ${fo(RX, upperTop, SW, upperH, logo)}
     ${fo(LX, lowerTop, SW, lowerH, `<div class="sv-name">${words(S.nameOnSash)}</div>`)}
     ${fo(RX, lowerTop, SW, lowerH, `<div class="sv-small">${words(S.course)}</div>`)}

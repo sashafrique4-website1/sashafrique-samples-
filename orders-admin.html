@@ -77,7 +77,7 @@ function details(r){
     <div class="row"><span>Pattern</span><b>${esc(r.pattern_name)} · ${esc(r.mode)}</b></div>
     <div class="row"><span>Name</span><b>${esc(r.name_on_sash)}</b></div>
     ${r.course ? `<div class="row"><span>Course</span><b>${esc(r.course)}</b></div>` : ''}
-    <div class="row"><span>Logo</span><b>${r.logo_choice === 'find' ? esc(r.institution) + (r.logo_both_sides === 'Yes' ? ', both sides' : '') : 'None'}</b></div>
+    <div class="row"><span>Logo</span><b>${r.logo_choice === 'find' ? (r.institution2 ? esc(r.institution) + ' on one side, ' + esc(r.institution2) + ' on the other' : esc(r.institution) + (r.logo_both_sides === 'Yes' ? ', both sides' : '')) : 'None'}</b></div>
     ${extra ? `<div class="row"><span>${extra}</span><b>${esc(r.extra_text)}</b></div>` : ''}
     <div class="row"><span>Deliver to</span><b>${esc(r.delivery_address)}, ${esc(r.delivery_area)}</b></div>
   </details>`;
