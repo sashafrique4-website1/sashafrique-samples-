@@ -79,7 +79,7 @@ function details(r){
     ${r.course ? `<div class="row"><span>Course</span><b>${esc(r.course)}</b></div>` : ''}
     <div class="row"><span>Logo</span><b>${r.logo_choice === 'find' ? (r.institution2 ? esc(r.institution) + ' on one side, ' + esc(r.institution2) + ' on the other' : esc(r.institution) + (r.logo_both_sides === 'Yes' ? ', both sides' : '')) : 'None'}</b></div>
     ${extra ? `<div class="row"><span>${extra}</span><b>${esc(r.extra_text)}</b></div>` : ''}
-    <div class="row"><span>Deliver to</span><b>${esc(r.delivery_address)}, ${esc(r.delivery_area)}</b></div>
+    <div class="row"><span>Deliver to</span><b>${esc([r.delivery_address, r.delivery_area].filter(Boolean).join(', '))}${/^https:\/\//.test(r.delivery_map || '') ? ` · <a href="${esc(r.delivery_map)}" target="_blank" rel="noopener" style="color:#FAB202">Open map</a>` : ''}</b></div>
   </details>`;
 }
 

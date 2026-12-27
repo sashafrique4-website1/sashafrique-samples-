@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Order your sash — Sash Afrique</title>
 <meta name="theme-color" content="#0a0a0a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,6 +49,10 @@
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
 const WHATSAPP = '233240110854';
+// Optional: a Google Maps JavaScript API key (with Places enabled, restricted to samples.sashafrique.com)
+// turns the location box into a Google Maps search. Without it, achievers pin with their phone's
+// location or type a landmark, and see it on Google Maps either way.
+const MAPS_KEY = '';
 const STATE_KEY = 'sa_order_v2';
 const ADINKRA = ["Gye Nyame", "Sankofa (heart)", "Sankofa (bird)", "Nyame Dua", "Dwennimmen", "Akoma", "Akoma Ntoso", "Adinkrahene", "Nkyinkyim", "Funtunfunefu Denkyemfunefu", "Ese Ne Tekrema", "Mate Masie", "Aya", "Hye Won Hye", "Eban", "Duafe", "Bese Saka", "Nsoromma", "Akoben", "Osram Ne Nsoromma", "Odo Nyera Fie Kwan", "Nkonsonkonson", "Nyansapo", "Fawohodie", "Boa Me Na Me Mmoa Wo", "Ananse Ntontan", "Nyame Biribi Wo Soro", "Wawa Aba", "Mpatapo", "Sesa Wo Suban", "Owo Foro Adobe", "Nea Onnim", "Aban", "Abe Dua", "Abusua Pa", "Adwo", "Agyindawuru", "Akofena", "Akoko Nan", "Ani Bere A Enso Gya", "Anyi Me Aye A", "Asaawa", "Asase Ye Duru", "Asetena Pa", "Awurade Baatanfo", "Bi Nka Bi", "Boafo Ye Na", "Dame Dame", "Denkyem", "Dono", "Dono Ntoaso", "Epa", "Esono Anantam", "Fafanto", "Fihankra", "Fofo", "Gye W'ani", "Hwe Mu Dua", "Kete Pa", "Kintinkantan", "Kokuromotie", "Kramo Bone Amma Yeanhu Kramo Pa", "Kuronti Ne Akwamu", "Kwatakye Atiko", "Kyemfere", "Mako", "Me Ware Wo", "Mekyia Wo", "Menso Wo Kenten", "Mframadan", "Mmere Dane", "Mmusuyidee", "Mo No Yo", "Mpuannum", "Mrammuo", "Nante Yie", "Nea Ope Se Obedi Hene", "Nkotimsefo Mpua", "Nkrabea", "Nkyimu", "Nnampo Pa Baanu", "Nokore", "Nsaa", "Nserewa", "Nteasee", "Nya Gyidie", "Nyame Nnwu Na Mawu", "Nyame Nti", "Nyame Ye Ohene", "Obohemmaa", "Okodee Mmowere", "Okuafo Pa", "Onyankopon Adom Nti Biribiara Beye Yie", "Owuo Atwedee", "Pempamsie", "Sepow", "Som Onyankopon", "Sunsum", "Tabono", "Tamfo Bebre", "UAC Nkanea", "Wo Nsa Da Mu", "Woforo Dua Pa"];
 const STEPS = ['Your sash', 'What goes on it', 'Delivery', 'Review & pay'];
@@ -99,7 +103,7 @@ function wovenIssue(text){
   if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
   $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
   const fresh = { patternId: P.id, mode: modes()[0], express: false, nameOnSash:'', course:'', institution:'',
-    extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, logoSecond:'same', institution2:'', adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
+    extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, logoSecond:'same', institution2:'', adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'', deliveryPin:'' };
   S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : fresh;
   if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
   if (!modes().includes(S.mode)) S.mode = modes()[0];
@@ -225,12 +229,82 @@ function viewDelivery(){
   ${field('achieverName', 'Your full name', S.achieverName, { req:true, max:80, autocomplete:'name' })}
   ${field('phone', 'Phone number', S.phone, { req:true, type:'tel', inputmode:'tel', autocomplete:'tel', max:20, ph:'024 000 0000', hint:'We text your order number and ready date to this number.' })}
   ${field('email', 'Email', S.email, { type:'email', inputmode:'email', autocomplete:'email', max:120, hint:'Optional. We may send updates here.' })}
-  ${field('deliveryArea', 'Town or city', S.deliveryArea, { req:true, max:60, ph:'e.g. Accra, Kumasi, Ho', autocomplete:'address-level2' })}
-  ${field('deliveryAddress', 'Area and landmark', S.deliveryAddress, { req:true, area:true, max:200, ph:'e.g. East Legon, near A&C Mall' })}
+  <h2 class="q">Delivery location</h2>
+  <button type="button" class="locate" id="locateBtn">${S.deliveryPin ? 'Update my location' : 'Use my current location'}</button>
+  <p class="or">${MAPS_KEY ? "or search for your location below" : "or type where we should deliver"}</p>
+  ${field('deliveryAddress', 'Location', S.deliveryAddress, { req:!S.deliveryPin, max:200, ph:'e.g. East Legon, near A&C Mall', hint: S.deliveryPin ? 'Add a landmark or house number to help the rider.' : 'A landmark helps the rider find you. You can also paste a Google Maps link.' })}
+  <div id="mapBox">${mapPreview()}</div>
   <p class="fine">Delivery is not included in this payment. We deliver by Uber or Yango in Accra and by bus outside Accra, and we'll confirm the delivery cost when your sash is ready.</p>
   <p class="err" id="formErr" role="alert"></p>`;
 }
 
+function pinQuery(){
+  const pin = S.deliveryPin || '';
+  if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(pin)) return pin;
+  if (pin) return '';
+  return (S.deliveryAddress || '').trim().length >= 4 ? S.deliveryAddress.trim() + ', Ghana' : '';
+}
+function mapLink(){
+  const pin = S.deliveryPin || '';
+  if (/^https:\/\//.test(pin)) return pin;
+  const q = pinQuery(); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '';
+}
+function mapPreview(){
+  const q = pinQuery(), link = mapLink();
+  if (!q && !link) return '';
+  const label = S.deliveryPin ? (/^https/.test(S.deliveryPin) ? 'Google Maps link added' : 'Your pinned location') : 'Is this the right place?';
+  return `<div class="map-card">
+    ${q ? `<iframe class="map-frame" title="Map of your delivery location" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+      src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${S.deliveryPin ? 17 : 15}&output=embed"></iframe>` : ''}
+    <div class="map-foot"><span>${label}</span>${S.deliveryPin ? '<button type="button" class="link" id="clearPin">Remove pin</button>' : ''}<a href="${esc(link)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
+    ${!S.deliveryPin ? `<p class="fine" style="margin:8px 2px 0">If the map shows the wrong place, tap <b>Use my current location</b> when you're at the delivery address, or just describe it clearly. The rider will call you.</p>` : ''}
+  </div>`;
+}
+function refreshMap(){ const box = $('#mapBox'); if (box){ box.innerHTML = mapPreview(); bindMap(); } }
+function bindMap(){
+  const c = $('#clearPin'); if (c) c.onclick = () => { S.deliveryPin = ''; save(); const b = $('#locateBtn'); if (b) b.textContent = 'Use my current location'; refreshMap(); };
+}
+function bindLocation(){
+  const btn = $('#locateBtn'); if (!btn) return;
+  btn.onclick = () => {
+    if (!navigator.geolocation){ showErr("Your phone didn't share a location. Type where we should deliver instead."); return; }
+    btn.disabled = true; btn.textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(pos => {
+      S.deliveryPin = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
+      save(); btn.disabled = false; btn.textContent = 'Update my location'; refreshMap();
+      const h = $('#deliveryAddressHint'); if (h) h.textContent = 'Add a landmark or house number to help the rider.';
+    }, () => {
+      btn.disabled = false; btn.textContent = 'Use my current location';
+      showErr("We couldn't get your location. Allow location for this page, or type where we should deliver.");
+    }, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
+  };
+  const addr = $('#deliveryAddress');
+  if (addr){
+    addr.addEventListener('input', () => {
+      const v = addr.value.trim();
+      if (/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*$/i.test(v)){ S.deliveryPin = v; S.deliveryAddress = ''; addr.value = ''; save(); refreshMap(); return; }
+      clearTimeout(addr._t); addr._t = setTimeout(() => { if (!/^-?\d/.test(S.deliveryPin)) refreshMap(); }, 900);
+    });
+    if (MAPS_KEY) loadPlaces(addr);
+  }
+  bindMap();
+}
+let placesReady = null;
+function loadPlaces(input){
+  if (!placesReady) placesReady = new Promise((ok, no) => {
+    window.__placesCb = ok; const sc = document.createElement('script');
+    sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(MAPS_KEY) + '&libraries=places&callback=__placesCb'; sc.async = true; sc.onerror = no; document.head.appendChild(sc);
+  });
+  placesReady.then(() => {
+    const ac = new google.maps.places.Autocomplete(input, { componentRestrictions:{ country:'gh' }, fields:['geometry','name','formatted_address'] });
+    ac.addListener('place_changed', () => {
+      const pl = ac.getPlace(); if (!pl || !pl.geometry) return;
+      S.deliveryAddress = input.value = [pl.name, pl.formatted_address].filter(Boolean).filter((x, i, a) => i === 0 || !a[0].includes(x)).join(', ').slice(0, 200);
+      S.deliveryPin = pl.geometry.location.lat().toFixed(6) + ',' + pl.geometry.location.lng().toFixed(6);
+      save(); refreshMap();
+    });
+  }).catch(() => {});
+}
 function logoText(){
   if (S.logoChoice !== 'find') return 'No logo';
   if (!S.logoBothSides) return S.institution || 'Not given';
@@ -293,7 +367,7 @@ function viewReview(){
       ${extraLabel ? line(extraLabel, S.extraText) : ''}
       ${line('Logo', logoText())}</div>
     <div class="sum-block"><h3>Delivery <button type="button" class="edit" data-go="2">Edit</button></h3>
-      ${line('Name', S.achieverName)}${line('Phone', S.phone)}${line('Email', S.email)}${line('Deliver to', [S.deliveryAddress, S.deliveryArea].filter(Boolean).join(', '))}</div>
+      ${line('Name', S.achieverName)}${line('Phone', S.phone)}${line('Email', S.email)}${line('Deliver to', S.deliveryAddress || (S.deliveryPin ? 'Pinned on the map' : ''))}${S.deliveryPin ? line('Map pin', 'Added') : ''}</div>
   </details>
   <p class="err" id="formErr" role="alert"></p>
   <a class="help" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about ordering the ' + P.name + ' pattern.')}" target="_blank" rel="noopener">Have a question? Chat with us on WhatsApp</a>`;
@@ -313,6 +387,7 @@ function bind(){
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
   document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); }));
   const pv = $('#openPreview'); if (pv) pv.onclick = openPreview;
+  bindLocation();
   document.querySelectorAll('[data-copy]').forEach(cp => cp.onclick = async () => { try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = 'Copied'; } catch(e){ cp.textContent = 'Hold to copy'; } setTimeout(() => cp.textContent = 'Copy', 2000); });
   document.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { collect(); S.payMethod = b.dataset.pay; save(); const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); if (quote) showQuote(); });
   liveHints();
@@ -321,7 +396,7 @@ function bindTiles(){
   document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; const y = window.scrollY; render(); window.scrollTo(0, y); });
 }
 function collect(){
-  ['nameOnSash','course','institution','institution2','extraText','achieverName','phone','email','deliveryArea','deliveryAddress','momoTxn','momoSender']
+  ['nameOnSash','course','institution','institution2','extraText','achieverName','phone','email','deliveryAddress','momoTxn','momoSender']
     .forEach(k => { const el = document.getElementById(k); if (el) S[k] = el.value; });
 }
 function liveHints(){
@@ -354,7 +429,7 @@ function validate(){
     const d = S.phone.replace(/\D/g,'').replace(/^233/, '0');
     if (!/^0?[235]\d{8}$/.test(d)) return 'Enter a valid Ghana phone number, e.g. 024 000 0000.';
     if (S.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email)) return 'That email address does not look right.';
-    if (!S.deliveryArea.trim() || !S.deliveryAddress.trim()) return 'Enter your town and the area or landmark for delivery.';
+    if (!(S.deliveryAddress || '').trim() && !S.deliveryPin) return 'Add your delivery location: use your current location, or type where we should deliver.';
   }
   if (step === 3){
     if (!CFG || !CFG.momoNumber) return "We couldn't load our payment details. Please refresh the page.";
