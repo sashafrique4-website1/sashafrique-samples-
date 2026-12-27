@@ -229,10 +229,7 @@ function viewDelivery(){
   ${field('achieverName', 'Your full name', S.achieverName, { req:true, max:80, autocomplete:'name' })}
   ${field('phone', 'Phone number', S.phone, { req:true, type:'tel', inputmode:'tel', autocomplete:'tel', max:20, ph:'024 000 0000', hint:'We text your order number and ready date to this number.' })}
   ${field('email', 'Email', S.email, { type:'email', inputmode:'email', autocomplete:'email', max:120, hint:'Optional. We may send updates here.' })}
-  <h2 class="q">Delivery location</h2>
-  <button type="button" class="locate" id="locateBtn">${S.deliveryPin ? 'Update my location' : 'Use my current location'}</button>
-  <p class="or">${MAPS_KEY ? "or search for your location below" : "or type where we should deliver"}</p>
-  ${field('deliveryAddress', 'Location', S.deliveryAddress, { req:!S.deliveryPin, max:200, ph:'e.g. East Legon, near A&C Mall', hint: S.deliveryPin ? 'Add a landmark or house number to help the rider.' : 'A landmark helps the rider find you. You can also paste a Google Maps link.' })}
+  ${field('deliveryAddress', 'Delivery location', S.deliveryAddress, { req:!S.deliveryPin, max:200, ph:'e.g. East Legon, near A&C Mall', hint: 'Area and a landmark, e.g. near A&C Mall. You can also paste a Google Maps link.' })}
   <div id="mapBox">${mapPreview()}</div>
   <p class="fine">Delivery is not included in this payment. We deliver by Uber or Yango in Accra and by bus outside Accra, and we'll confirm the delivery cost when your sash is ready.</p>
   <p class="err" id="formErr" role="alert"></p>`;
@@ -252,32 +249,18 @@ function mapLink(){
 function mapPreview(){
   const q = pinQuery(), link = mapLink();
   if (!q && !link) return '';
-  const label = S.deliveryPin ? (/^https/.test(S.deliveryPin) ? 'Google Maps link added' : 'Your pinned location') : 'Is this the right place?';
+  const label = S.deliveryPin ? 'Google Maps location added' : 'Check the map';
   return `<div class="map-card">
     ${q ? `<iframe class="map-frame" title="Map of your delivery location" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
       src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${S.deliveryPin ? 17 : 15}&output=embed"></iframe>` : ''}
     <div class="map-foot"><span>${label}</span>${S.deliveryPin ? '<button type="button" class="link" id="clearPin">Remove pin</button>' : ''}<a href="${esc(link)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
-    ${!S.deliveryPin ? `<p class="fine" style="margin:8px 2px 0">If the map shows the wrong place, tap <b>Use my current location</b> when you're at the delivery address, or just describe it clearly. The rider will call you.</p>` : ''}
   </div>`;
 }
 function refreshMap(){ const box = $('#mapBox'); if (box){ box.innerHTML = mapPreview(); bindMap(); } }
 function bindMap(){
-  const c = $('#clearPin'); if (c) c.onclick = () => { S.deliveryPin = ''; save(); const b = $('#locateBtn'); if (b) b.textContent = 'Use my current location'; refreshMap(); };
+  const c = $('#clearPin'); if (c) c.onclick = () => { S.deliveryPin = ''; save(); refreshMap(); };
 }
 function bindLocation(){
-  const btn = $('#locateBtn'); if (!btn) return;
-  btn.onclick = () => {
-    if (!navigator.geolocation){ showErr("Your phone didn't share a location. Type where we should deliver instead."); return; }
-    btn.disabled = true; btn.textContent = 'Finding you…';
-    navigator.geolocation.getCurrentPosition(pos => {
-      S.deliveryPin = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
-      save(); btn.disabled = false; btn.textContent = 'Update my location'; refreshMap();
-      const h = $('#deliveryAddressHint'); if (h) h.textContent = 'Add a landmark or house number to help the rider.';
-    }, () => {
-      btn.disabled = false; btn.textContent = 'Use my current location';
-      showErr("We couldn't get your location. Allow location for this page, or type where we should deliver.");
-    }, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
-  };
   const addr = $('#deliveryAddress');
   if (addr){
     addr.addEventListener('input', () => {
