@@ -533,7 +533,7 @@ function readStripes(src){
 
 // Text colour on the preview is worked out from the pattern photo. To fix a pattern by hand, add it here:
 // 'pattern-id': 'white' or 'gold'.
-const INK_OVERRIDE = {};
+const INK_OVERRIDE = { 'unimac-kente': 'gold' };
 function hasWhiteStripes(st){
   if (INK_OVERRIDE[P.id]) return INK_OVERRIDE[P.id] === 'white';
   return (st.bands || []).some(b => {
