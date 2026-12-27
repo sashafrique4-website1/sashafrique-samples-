@@ -50,7 +50,7 @@
 const API_URL = 'PASTE_WEB_APP_URL_HERE';
 const WHATSAPP = '233240110854';
 const STATE_KEY = 'sa_order_v2';
-const ADINKRA = ['Gye Nyame','Sankofa','Nyame Dua','Dwennimmen','Akoma','Adinkrahene','Nkyinkyim','Funtunfunefu Denkyemfunefu','Ese Ne Tekrema','Mate Masie','Aya','Hye Won Hye','Eban','Duafe','Bese Saka','Nsoromma','Akoben','Osram Ne Nsoromma','Odo Nnyew Fie Kwan','Nkonsonkonson','Nyansapo','Fawohodie','Boa Me Na Me Mmoa Wo','Ananse Ntontan'];
+const ADINKRA = ["Gye Nyame", "Sankofa (heart)", "Sankofa (bird)", "Nyame Dua", "Dwennimmen", "Akoma", "Akoma Ntoso", "Adinkrahene", "Nkyinkyim", "Funtunfunefu Denkyemfunefu", "Ese Ne Tekrema", "Mate Masie", "Aya", "Hye Won Hye", "Eban", "Duafe", "Bese Saka", "Nsoromma", "Akoben", "Osram Ne Nsoromma", "Odo Nyera Fie Kwan", "Nkonsonkonson", "Nyansapo", "Fawohodie", "Boa Me Na Me Mmoa Wo", "Ananse Ntontan", "Nyame Biribi Wo Soro", "Wawa Aba", "Mpatapo", "Sesa Wo Suban", "Owo Foro Adobe", "Nea Onnim", "Aban", "Abe Dua", "Abusua Pa", "Adwo", "Agyindawuru", "Akofena", "Akoko Nan", "Ani Bere A Enso Gya", "Anyi Me Aye A", "Asaawa", "Asase Ye Duru", "Asetena Pa", "Awurade Baatanfo", "Bi Nka Bi", "Boafo Ye Na", "Dame Dame", "Denkyem", "Dono", "Dono Ntoaso", "Epa", "Esono Anantam", "Fafanto", "Fihankra", "Fofo", "Gye W'ani", "Hwe Mu Dua", "Kete Pa", "Kintinkantan", "Kokuromotie", "Kramo Bone Amma Yeanhu Kramo Pa", "Kuronti Ne Akwamu", "Kwatakye Atiko", "Kyemfere", "Mako", "Me Ware Wo", "Mekyia Wo", "Menso Wo Kenten", "Mframadan", "Mmere Dane", "Mmusuyidee", "Mo No Yo", "Mpuannum", "Mrammuo", "Nante Yie", "Nea Ope Se Obedi Hene", "Nkotimsefo Mpua", "Nkrabea", "Nkyimu", "Nnampo Pa Baanu", "Nokore", "Nsaa", "Nserewa", "Nteasee", "Nya Gyidie", "Nyame Nnwu Na Mawu", "Nyame Nti", "Nyame Ye Ohene", "Obohemmaa", "Okodee Mmowere", "Okuafo Pa", "Onyankopon Adom Nti Biribiara Beye Yie", "Owuo Atwedee", "Pempamsie", "Sepow", "Som Onyankopon", "Sunsum", "Tabono", "Tamfo Bebre", "UAC Nkanea", "Wo Nsa Da Mu", "Woforo Dua Pa"];
 const STEPS = ['Your sash', 'What goes on it', 'Delivery', 'Review & pay'];
 const EXPRESS_PCT = 50;
 
@@ -98,7 +98,7 @@ function wovenIssue(text){
   if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
   $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
   const fresh = { patternId: P.id, mode: modes()[0], express: false, nameOnSash:'', course:'', institution:'',
-    extraType:'none', extraText:'', logoChoice:'find', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
+    extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
   S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : fresh;
   if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
   if (!modes().includes(S.mode)) S.mode = modes()[0];
@@ -172,6 +172,20 @@ function field(id, label, value, opts = {}){
 
 const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
+function adinkraPicker(){
+  const q = (S.adinkraSearch || '').trim().toLowerCase();
+  let list = q ? ADINKRA.filter(a => a.toLowerCase().includes(q)) : ADINKRA;
+  const limit = q || S.adinkraAll ? list.length : 24;
+  if (S.extraText && !list.slice(0, limit).includes(S.extraText) && ADINKRA.includes(S.extraText)) list = [S.extraText, ...list.filter(a => a !== S.extraText)];
+  return `<p class="fine" style="margin-top:0">${S.extraText ? `Selected: <b style="color:#FAB202">${esc(S.extraText)}</b>` : 'Tap the symbol you want.'}</p>
+    <label class="field ad-search"><span class="sr">Search symbols</span><input type="search" id="adinkraSearch" value="${esc(S.adinkraSearch || '')}" placeholder="Search by name, e.g. Sankofa" autocomplete="off"></label>
+    <div class="adinkra-grid" role="radiogroup" aria-label="Adinkra symbols">
+      ${list.slice(0, limit).map(a => `<button type="button" role="radio" aria-checked="${S.extraText===a}" class="ad-tile${S.extraText===a?' on':''}" data-adinkra="${esc(a)}">
+        <img src="adinkra/${slug(a)}.svg" alt="" loading="lazy"><span>${esc(a)}</span></button>`).join('') || '<p class="fine">No symbol with that name.</p>'}
+    </div>
+    ${!q && !S.adinkraAll ? `<button type="button" class="btn-more" id="adinkraMore">Show all ${ADINKRA.length} symbols</button>` : ''}`;
+}
+
 function viewText(){
   const t = S.extraType;
   return `
@@ -185,7 +199,8 @@ function viewText(){
     ${[['find','Add the logo'],['none','No logo']].map(([k,l]) =>
       `<button type="button" role="radio" aria-checked="${S.logoChoice===k}" class="seg-b${S.logoChoice===k?' on':''}" data-logo="${k}">${l}</button>`).join('')}
   </div>
-  ${S.logoChoice === 'find' ? field('institution', 'Your school or institution', S.institution, { req:true, max:100, ph:'e.g. GIMPA, KNUST, University of Ghana', hint:"Just type the name. We already have the logos." }) : ''}
+  ${S.logoChoice === 'find' ? field('institution', 'Your school or institution', S.institution, { req:true, max:100, ph:'e.g. GIMPA, KNUST, University of Ghana', hint:"Just type the name. We already have the logos." }) +
+    `<label class="check"><input type="checkbox" id="logoBothSides"${S.logoBothSides ? ' checked' : ''}><span>Put the logo on both sides of the sash</span></label>` : ''}
 
   <h2 class="q">Add one more thing <small>(choose one)</small></h2>
   <div class="seg" role="radiogroup" aria-label="Extra element">
@@ -194,11 +209,7 @@ function viewText(){
   </div>
   ${t === 'verse' ? field('extraText', 'Your Bible verse', S.extraText, { req:true, area:true, max:160, ph:'e.g. Hitherto hath the LORD helped us. 1 Samuel 7:12' }) : ''}
   ${t === 'quote' ? field('extraText', 'Your quote or personal statement', S.extraText, { req:true, area:true, max:160, ph:'e.g. Dad, I wish you were here.' }) : ''}
-  ${t === 'adinkra' ? `<p class="fine" style="margin-top:0">Tap the symbol you want.</p>
-    <div class="adinkra-grid" role="radiogroup" aria-label="Adinkra symbols">
-      ${ADINKRA.map(a => `<button type="button" role="radio" aria-checked="${S.extraText===a}" class="ad-tile${S.extraText===a?' on':''}" data-adinkra="${esc(a)}">
-        <img src="adinkra/${slug(a)}.png" alt="" loading="lazy" onerror="this.remove()"><span>${esc(a)}</span></button>`).join('')}
-    </div>` : ''}
+  ${t === 'adinkra' ? adinkraPicker() : ''}
   <p class="err" id="formErr" role="alert"></p>`;
 }
 
@@ -233,7 +244,7 @@ function viewReview(){
     <h3>On the sash <button type="button" class="edit" data-go="1">Edit</button></h3>
     ${line('Name', S.nameOnSash)}${line('Course and year', S.course)}
     ${extraLabel ? line(extraLabel, S.extraText) : ''}
-    ${line('Logo', S.logoChoice === 'find' ? (S.institution || 'Not given') : 'No logo')}
+    ${line('Logo', S.logoChoice === 'find' ? (S.institution || 'Not given') + (S.logoBothSides ? ', both sides' : '') : 'No logo')}
   </div>
   <div class="card">
     <h3>Delivery <button type="button" class="edit" data-go="2">Edit</button></h3>
@@ -260,11 +271,17 @@ function bind(){
   document.querySelectorAll('[data-express]').forEach(b => b.onclick = () => { S.express = b.dataset.express === '1'; render(); });
   document.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => { collect(); if (S.extraType !== b.dataset.extra){ S.extraType = b.dataset.extra; S.extraText = ''; } render(); });
   document.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => { collect(); S.logoChoice = b.dataset.logo; render(); });
-  document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { S.extraText = b.dataset.adinkra; render(); });
+  document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; const y = window.scrollY; render(); window.scrollTo(0, y); });
+  const more = $('#adinkraMore'); if (more) more.onclick = () => { collect(); S.adinkraAll = true; const y = window.scrollY; render(); window.scrollTo(0, y); };
+  const srch = $('#adinkraSearch'); if (srch) srch.oninput = () => { S.adinkraSearch = srch.value; const grid = document.querySelector('.adinkra-grid'); const tmp = document.createElement('div'); tmp.innerHTML = adinkraPicker(); grid.replaceWith(tmp.querySelector('.adinkra-grid')); const m = $('#adinkraMore'); if (m) m.hidden = !!srch.value; bindTiles(); };
+  const both = $('#logoBothSides'); if (both) both.onchange = () => { S.logoBothSides = both.checked; save(); };
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
   document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); }));
   const pv = $('#openPreview'); if (pv) pv.onclick = openPreview;
   liveHints();
+}
+function bindTiles(){
+  document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; const y = window.scrollY; render(); window.scrollTo(0, y); });
 }
 function collect(){
   ['nameOnSash','course','institution','extraText','achieverName','phone','email','deliveryArea','deliveryAddress']
@@ -407,7 +424,7 @@ function sashSvg(st){
   const words = t => esc(t).split(/\s+/).join('<br>');
   const upperTop = positions[0] + bandH + 8, upperH = positions[1] - upperTop - 8;
   const lowerTop = positions[1] + bandH + 8, lowerH = positions[2] - lowerTop - 8;
-  const extra = S.extraType === 'adinkra' ? `<div class="sv-adinkra"><img src="adinkra/${slug(S.extraText)}.png" alt="" onerror="this.remove()"><span>${esc(S.extraText)}</span></div>`
+  const extra = S.extraType === 'adinkra' ? `<div class="sv-adinkra"><img src="adinkra/${slug(S.extraText)}.svg" alt=""><span>${esc(S.extraText)}</span></div>`
               : (S.extraType === 'verse' || S.extraType === 'quote') ? `<div class="sv-words">${esc(S.extraText)}</div>` : '';
   const logo = S.logoChoice === 'find' ? `<div class="sv-logo">LOGO</div><div class="sv-small">${esc(S.institution || '')}</div>` : '';
   return `<svg viewBox="0 0 300 540" class="sash-svg" role="img" aria-label="Illustration of your sash">
@@ -416,7 +433,7 @@ function sashSvg(st){
     ${[LX, RX].map(x => `<rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="${st.body}"/>${positions.map(y => band(x, y)).join('')}
       <rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="url(#shade)"/>
       ${Array.from({length:12}, (_, i) => `<line x1="${x + 3 + i*5.5}" y1="${BOT}" x2="${x + 3 + i*5.5}" y2="${BOT+14}" stroke="${st.bands[0] ? st.bands[0].c : '#FAB202'}" stroke-width="1.6"/>`).join('')}`).join('')}
-    ${fo(LX, upperTop, SW, upperH, extra)}
+    ${fo(LX, upperTop, SW, upperH, (S.logoBothSides && logo ? logo : '') + extra)}
     ${fo(RX, upperTop, SW, upperH, logo)}
     ${fo(LX, lowerTop, SW, lowerH, `<div class="sv-name">${words(S.nameOnSash)}</div>`)}
     ${fo(RX, lowerTop, SW, lowerH, `<div class="sv-small">${words(S.course)}</div>`)}
