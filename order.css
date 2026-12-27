@@ -115,3 +115,22 @@ main#app{ max-width:560px; margin:0 auto; padding:16px 16px 8px; }
 .btn-gold{ background:var(--gold); color:#0a0a0a; }
 .btn-ghost{ border:1px solid #444; color:#ddd; }
 @media (prefers-reduced-motion:reduce){ *{ transition:none!important; animation:none!important; } }
+
+/* adinkra picker */
+.adinkra-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+@media (min-width:460px){ .adinkra-grid{ grid-template-columns:repeat(4,1fr); } }
+.ad-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:92px; padding:10px 6px; background:var(--panel); border:1.5px solid var(--hairline); border-radius:12px; color:#ddd; font:600 11.5px/1.25 var(--sans); cursor:pointer; text-align:center; }
+.ad-tile img{ width:46px; height:46px; object-fit:contain; filter:invert(1); }
+.ad-tile.on{ border-color:var(--gold); background:rgba(250,178,2,.1); color:#fff; }
+.ad-tile.on img{ filter:invert(72%) sepia(91%) saturate(1200%) hue-rotate(2deg) brightness(102%); }
+
+/* sash silhouette preview */
+.pv-wrap{ display:flex; justify-content:center; }
+.sash-svg{ width:100%; max-width:330px; height:auto; }
+.sv-box{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; text-align:center; overflow:hidden; font-family:var(--sans); }
+.sv-name{ font-family:var(--serif); font-weight:700; font-size:11px; line-height:1.25; text-transform:uppercase; overflow-wrap:anywhere; }
+.sv-small{ font-size:8px; line-height:1.3; text-transform:uppercase; letter-spacing:.03em; overflow-wrap:anywhere; }
+.sv-words{ font-family:var(--serif); font-style:italic; font-size:8px; line-height:1.35; overflow-wrap:anywhere; }
+.sv-logo{ width:38px; height:38px; border-radius:50%; background:#fff; color:#333; font:700 7px var(--sans); display:flex; align-items:center; justify-content:center; }
+.sv-adinkra{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:7.5px; }
+.sv-adinkra img{ width:36px; height:36px; object-fit:contain; filter:invert(1); }

@@ -49,7 +49,7 @@
    ===================================================================== */
 const API_URL = 'PASTE_WEB_APP_URL_HERE';
 const WHATSAPP = '233240110854';
-const STATE_KEY = 'sa_order_v1', LOGO_KEY = 'sa_order_logo_v1';
+const STATE_KEY = 'sa_order_v2';
 const ADINKRA = ['Gye Nyame','Sankofa','Nyame Dua','Dwennimmen','Akoma','Adinkrahene','Nkyinkyim','Funtunfunefu Denkyemfunefu','Ese Ne Tekrema','Mate Masie','Aya','Hye Won Hye','Eban','Duafe','Bese Saka','Nsoromma','Akoben','Osram Ne Nsoromma','Odo Nnyew Fie Kwan','Nkonsonkonson','Nyansapo','Fawohodie','Boa Me Na Me Mmoa Wo','Ananse Ntontan'];
 const STEPS = ['Your sash', 'What goes on it', 'Delivery', 'Review & pay'];
 const EXPRESS_PCT = 50;
@@ -65,7 +65,6 @@ let quote = null;      // server price + ready date for the review step
 
 function save(){ try{ sessionStorage.setItem(STATE_KEY, JSON.stringify({ ...S, step })); }catch(e){} }
 function load(){ try{ return JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); }catch(e){ return null; } }
-function logo(){ try{ return sessionStorage.getItem(LOGO_KEY) || ''; }catch(e){ return ''; } }
 
 /* ---------------- pricing (shown here; the server re-checks) ---------------- */
 function modeOption(mode){
@@ -98,8 +97,8 @@ function wovenIssue(text){
   P = list.find(p => p.id === id);
   if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
   $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
-  const fresh = { patternId: P.id, mode: modes()[0], express: false, nameOnSash:'', course:'', institution:'', classYear:'',
-    extraType:'none', extraText:'', logoChoice:'none', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
+  const fresh = { patternId: P.id, mode: modes()[0], express: false, nameOnSash:'', course:'', institution:'',
+    extraType:'none', extraText:'', logoChoice:'find', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'' };
   S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : fresh;
   if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
   if (!modes().includes(S.mode)) S.mode = modes()[0];
@@ -171,15 +170,22 @@ function field(id, label, value, opts = {}){
   </label>`;
 }
 
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
 function viewText(){
   const t = S.extraType;
   return `
   <h2 class="q">What goes on your sash?</h2>
   ${S.mode === 'woven' ? `<p class="notice">Woven text: up to 4 words, 9 letters per word, on each line. For more, choose embroidery in step 1.</p>` : ''}
   ${field('nameOnSash', 'Name on the sash', S.nameOnSash, { req:true, max:60, ph:'e.g. Kathleen Abena Adu-Gyamfi' })}
-  ${field('course', 'Course or programme', S.course, { max:80, ph:'e.g. Master of Human Resource Management' })}
-  ${field('institution', 'School or institution', S.institution, { max:100, ph:'e.g. GIMPA' })}
-  ${field('classYear', 'Class or year', S.classYear, { max:30, ph:'e.g. Class of 2027' })}
+  ${field('course', 'Course and year', S.course, { max:80, ph:'e.g. MSc Finance 2027' })}
+
+  <h2 class="q">School or institution logo</h2>
+  <div class="seg" role="radiogroup" aria-label="Logo">
+    ${[['find','Add the logo'],['none','No logo']].map(([k,l]) =>
+      `<button type="button" role="radio" aria-checked="${S.logoChoice===k}" class="seg-b${S.logoChoice===k?' on':''}" data-logo="${k}">${l}</button>`).join('')}
+  </div>
+  ${S.logoChoice === 'find' ? field('institution', 'Your school or institution', S.institution, { req:true, max:100, ph:'e.g. GIMPA, KNUST, University of Ghana', hint:"Just type the name. We already have the logos." }) : ''}
 
   <h2 class="q">Add one more thing <small>(choose one)</small></h2>
   <div class="seg" role="radiogroup" aria-label="Extra element">
@@ -188,18 +194,11 @@ function viewText(){
   </div>
   ${t === 'verse' ? field('extraText', 'Your Bible verse', S.extraText, { req:true, area:true, max:160, ph:'e.g. Hitherto hath the LORD helped us. 1 Samuel 7:12' }) : ''}
   ${t === 'quote' ? field('extraText', 'Your quote or personal statement', S.extraText, { req:true, area:true, max:160, ph:'e.g. Dad, I wish you were here.' }) : ''}
-  ${t === 'adinkra' ? `<label class="field"><span>Adinkra symbol <i>*</i></span>
-    <select id="extraText"><option value="">Choose a symbol</option>${ADINKRA.map(a => `<option${S.extraText===a?' selected':''}>${a}</option>`).join('')}</select>
-    <small class="hint" id="extraTextHint"></small></label>` : ''}
-
-  <h2 class="q">School logo</h2>
-  <div class="seg" role="radiogroup" aria-label="Logo">
-    ${[['upload','Upload it'],['find','Find it for me'],['none','No logo']].map(([k,l]) =>
-      `<button type="button" role="radio" aria-checked="${S.logoChoice===k}" class="seg-b${S.logoChoice===k?' on':''}" data-logo="${k}">${l}</button>`).join('')}
-  </div>
-  ${S.logoChoice === 'upload' ? `<label class="upload"><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
-     ${logo() ? `<img src="${logo()}" alt="Your logo"><span>Tap to change the logo</span>` : `<span class="up-ico">＋</span><span>Tap to upload your logo (PNG or JPG)</span>`}</label>` : ''}
-  ${S.logoChoice === 'find' ? `<p class="fine">We'll find your school's official logo. Make sure your school's name is filled in above.</p>` : ''}
+  ${t === 'adinkra' ? `<p class="fine" style="margin-top:0">Tap the symbol you want.</p>
+    <div class="adinkra-grid" role="radiogroup" aria-label="Adinkra symbols">
+      ${ADINKRA.map(a => `<button type="button" role="radio" aria-checked="${S.extraText===a}" class="ad-tile${S.extraText===a?' on':''}" data-adinkra="${esc(a)}">
+        <img src="adinkra/${slug(a)}.png" alt="" loading="lazy" onerror="this.remove()"><span>${esc(a)}</span></button>`).join('')}
+    </div>` : ''}
   <p class="err" id="formErr" role="alert"></p>`;
 }
 
@@ -232,9 +231,9 @@ function viewReview(){
   </div>
   <div class="card">
     <h3>On the sash <button type="button" class="edit" data-go="1">Edit</button></h3>
-    ${line('Name', S.nameOnSash)}${line('Course', S.course)}${line('School', S.institution)}${line('Class', S.classYear)}
+    ${line('Name', S.nameOnSash)}${line('Course and year', S.course)}
     ${extraLabel ? line(extraLabel, S.extraText) : ''}
-    ${line('Logo', { upload: logo() ? 'Uploaded' : 'Upload missing', find: 'We will find it', none: 'No logo' }[S.logoChoice])}
+    ${line('Logo', S.logoChoice === 'find' ? (S.institution || 'Not given') : 'No logo')}
   </div>
   <div class="card">
     <h3>Delivery <button type="button" class="edit" data-go="2">Edit</button></h3>
@@ -261,18 +260,18 @@ function bind(){
   document.querySelectorAll('[data-express]').forEach(b => b.onclick = () => { S.express = b.dataset.express === '1'; render(); });
   document.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => { collect(); if (S.extraType !== b.dataset.extra){ S.extraType = b.dataset.extra; S.extraText = ''; } render(); });
   document.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => { collect(); S.logoChoice = b.dataset.logo; render(); });
+  document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { S.extraText = b.dataset.adinkra; render(); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
   document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); }));
-  const f = $('#logoFile'); if (f) f.onchange = () => readLogo(f.files[0]);
   const pv = $('#openPreview'); if (pv) pv.onclick = openPreview;
   liveHints();
 }
 function collect(){
-  ['nameOnSash','course','institution','classYear','extraText','achieverName','phone','email','deliveryArea','deliveryAddress']
+  ['nameOnSash','course','institution','extraText','achieverName','phone','email','deliveryArea','deliveryAddress']
     .forEach(k => { const el = document.getElementById(k); if (el) S[k] = el.value; });
 }
 function liveHints(){
-  ['nameOnSash','course','classYear'].forEach(k => {
+  ['nameOnSash','course'].forEach(k => {
     const h = document.getElementById(k + 'Hint'); if (!h) return;
     const issue = wovenIssue(S[k]); h.textContent = issue; h.classList.toggle('bad', !!issue);
   });
@@ -284,36 +283,16 @@ function liveHints(){
   }
 }
 
-function readLogo(file){
-  if (!file) return;
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)){ showErr('Please upload a PNG or JPG image.'); return; }
-  const r = new FileReader();
-  r.onload = () => {
-    const im = new Image();
-    im.onload = () => {
-      const max = 700, k = Math.min(1, max / Math.max(im.width, im.height));
-      const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      const data = file.type === 'image/jpeg' ? c.toDataURL('image/jpeg', 0.88) : c.toDataURL('image/png');
-      try { sessionStorage.setItem(LOGO_KEY, data); } catch(e){ showErr('That image is too large. Try a smaller one.'); return; }
-      collect(); render();
-    };
-    im.src = r.result;
-  };
-  r.readAsDataURL(file);
-}
-
 function showErr(msg){ const e = $('#formErr'); if (e){ e.textContent = msg; e.scrollIntoView({ behavior:'smooth', block:'center' }); } }
 
 function validate(){
   collect();
   if (step === 1){
     if (!S.nameOnSash.trim()) return 'Enter the name to go on the sash.';
-    for (const k of ['nameOnSash','course','classYear']) { const i = wovenIssue(S[k]); if (i) return i; }
+    for (const k of ['nameOnSash','course']) { const i = wovenIssue(S[k]); if (i) return i; }
     if (S.extraType !== 'none' && !S.extraText.trim()) return S.extraType === 'adinkra' ? 'Choose an Adinkra symbol.' : `Add your ${S.extraType}, or choose Nothing.`;
     if (S.extraType === 'verse' || S.extraType === 'quote'){ const i = wovenIssue(S.extraText); if (i) return i; }
-    if (S.logoChoice === 'upload' && !logo()) return 'Upload your logo, or choose "Find it for me".';
-    if (S.logoChoice === 'find' && !S.institution.trim()) return "Enter your school's name so we can find its logo.";
+    if (S.logoChoice === 'find' && !S.institution.trim()) return 'Type your school or institution for the logo, or choose No logo.';
   }
   if (step === 2){
     if (!S.achieverName.trim()) return 'Enter your full name.';
@@ -364,21 +343,93 @@ async function pay(){
   }
 }
 
-/* ---------------- preview ---------------- */
-function openPreview(){
-  const extra = S.extraType === 'adinkra' ? `<div class="pv-adinkra">${esc(S.extraText)}<small>Adinkra</small></div>`
-             : (S.extraType === 'verse' || S.extraType === 'quote') ? `<div class="pv-words">${esc(S.extraText)}</div>` : '';
-  const lg = S.logoChoice === 'upload' && logo() ? `<img class="pv-logo" src="${logo()}" alt="Logo">`
-           : S.logoChoice === 'find' ? `<div class="pv-logo pv-logo-ph">${esc(S.institution || 'School')} logo</div>` : '';
-  const side = (inner) => `<div class="pv-side"><div class="pv-kente" style="background-image:url('${esc(img())}')"></div>
-    <div class="pv-mid ${S.mode}">${inner}</div><div class="pv-kente" style="background-image:url('${esc(img())}')"></div></div>`;
-  $('#pvBody').innerHTML = `<div class="pv">
-    ${side(`<div class="pv-name">${esc(S.nameOnSash)}</div>${S.course ? `<div class="pv-small">${esc(S.course)}</div>` : ''}`)}
-    ${side(`${lg}${S.institution ? `<div class="pv-small">${esc(S.institution)}</div>` : ''}${S.classYear ? `<div class="pv-small">${esc(S.classYear)}</div>` : ''}${extra}`)}
-  </div>
-  <p class="pv-meta">${esc(P.name)} · ${S.mode === 'woven' ? 'Woven' : 'Embroidery'}${S.express ? ' · Express' : ''}</p>`;
+/* ---------------- preview: a sash silhouette in the chosen pattern ---------------- */
+// Reads the pattern photo and finds the stripe band on the sash, so the drawing
+// shows this pattern's own colours. Falls back to gold stripes if it can't.
+const stripeCache = {};
+function readStripes(src){
+  if (stripeCache[src]) return Promise.resolve(stripeCache[src]);
+  return new Promise(resolve => {
+    const fallback = { body:'#0d0d0d', bands:[['#FAB202',.3],['#0d0d0d',.2],['#ffffff',.2],['#0d0d0d',.2],['#FAB202',.3]].map(([c,h])=>({c,h})), ratio:.45 };
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const W = 200, H = Math.round(im.naturalHeight * W / im.naturalWidth);
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const cx = cv.getContext('2d', { willReadFrequently:true }); cx.drawImage(im, 0, 0, W, H);
+        const d = cx.getImageData(0, 0, W, H).data;
+        const px = (x, y) => { const i = (y * W + x) * 4; return [d[i], d[i+1], d[i+2]]; };
+        const isStripe = ([r,g,b]) => { const mx = Math.max(r,g,b), mn = Math.min(r,g,b); return (mx - mn > 55 && mx > 70) || mx > 175; };
+        const y0 = Math.round(H * .06), y1 = Math.round(H * .96);
+        const cols = []; for (let x = 0; x < W / 2; x++){ let n = 0; for (let y = y0; y < y1; y++) if (isStripe(px(x,y))) n++; cols.push(n); }
+        const peak = Math.max(...cols); if (peak < 5) return resolve(fallback);
+        let best = null, run = null;
+        cols.forEach((n, x) => { if (n >= peak * .35){ run = run || { a:x, sum:0 }; run.b = x; run.sum += n; } else if (run){ if (!best || run.sum > best.sum) best = run; run = null; } });
+        if (run && (!best || run.sum > best.sum)) best = run;
+        const w = best.b - best.a + 1; if (w < 6) return resolve(fallback);
+        const ia = best.a + Math.round(w * .2), ib = best.b - Math.round(w * .2);
+        const rowInfo = [];
+        for (let y = y0; y < y1; y++){
+          const hits = []; for (let x = ia; x <= ib; x++){ const c = px(x,y); if (isStripe(c)) hits.push(c); }
+          const frac = hits.length / (ib - ia + 1);
+          let col = null;
+          if (frac > .5){ const med = k => hits.map(h => h[k]).sort((p,q)=>p-q)[hits.length >> 1]; col = [med(0), med(1), med(2)]; }
+          rowInfo.push(col);
+        }
+        const first = rowInfo.findIndex(Boolean); if (first < 0) return resolve(fallback);
+        const gapMax = Math.max(3, Math.round(w * .35));
+        let end = first, gap = 0;
+        for (let i = first + 1; i < rowInfo.length; i++){ if (rowInfo[i]){ end = i; gap = 0; } else if (++gap > gapMax) break; }
+        const hex = c => '#' + c.map(v => Math.min(255, Math.round(v / 24) * 24).toString(16).padStart(2,'0')).join('');
+        const segs = [];
+        for (let i = first; i <= end; i++){
+          const c = rowInfo[i] ? hex(rowInfo[i]) : 'body';
+          if (segs.length && segs[segs.length-1].c === c) segs[segs.length-1].n++; else segs.push({ c, n:1 });
+        }
+        const total = end - first + 1;
+        const out = { body:'#0d0d0d', bands: segs.filter(s => s.n / total > .03).map(s => ({ c: s.c === 'body' ? '#0d0d0d' : s.c, h: s.n / total })), ratio: Math.min(1.4, Math.max(.25, total / w)) };
+        stripeCache[src] = out; resolve(out);
+      } catch(e){ resolve(fallback); }
+    };
+    im.onerror = () => resolve(fallback);
+    im.src = src;
+  });
+}
+
+function sashSvg(st){
+  const SW = 66, LX = 62, RX = 172, TOP = 70, BOT = 500;          // strip width, left/right x, top and bottom of strips
+  const bandH = Math.round(SW * st.ratio);
+  const band = (x, y) => { let yy = y; return st.bands.map(b => { const h = Math.max(1, b.h * bandH); const r = `<rect x="${x}" y="${yy.toFixed(1)}" width="${SW}" height="${h.toFixed(1)}" fill="${b.c}"/>`; yy += h; return r; }).join(''); };
+  const positions = [TOP + 22, 272, BOT - bandH - 18];
+  const woven = S.mode === 'woven';
+  const ink = woven ? '#FAB202' : '#ffffff';
+  const fo = (x, y, w, h, html) => `<foreignObject x="${x}" y="${y}" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" class="sv-box" style="color:${ink}">${html}</div></foreignObject>`;
+  const words = t => esc(t).split(/\s+/).join('<br>');
+  const upperTop = positions[0] + bandH + 8, upperH = positions[1] - upperTop - 8;
+  const lowerTop = positions[1] + bandH + 8, lowerH = positions[2] - lowerTop - 8;
+  const extra = S.extraType === 'adinkra' ? `<div class="sv-adinkra"><img src="adinkra/${slug(S.extraText)}.png" alt="" onerror="this.remove()"><span>${esc(S.extraText)}</span></div>`
+              : (S.extraType === 'verse' || S.extraType === 'quote') ? `<div class="sv-words">${esc(S.extraText)}</div>` : '';
+  const logo = S.logoChoice === 'find' ? `<div class="sv-logo">LOGO</div><div class="sv-small">${esc(S.institution || '')}</div>` : '';
+  return `<svg viewBox="0 0 300 540" class="sash-svg" role="img" aria-label="Illustration of your sash">
+    <defs><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
+    <path d="M${LX},${TOP+10} C${LX},${TOP-50} ${RX+SW},${TOP-50} ${RX+SW},${TOP+10} L${RX},${TOP+10} C${RX},${TOP-22} ${LX+SW},${TOP-22} ${LX+SW},${TOP+10} Z" fill="${st.body}" stroke="#2a2a2a"/>
+    ${[LX, RX].map(x => `<rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="${st.body}"/>${positions.map(y => band(x, y)).join('')}
+      <rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="url(#shade)"/>
+      ${Array.from({length:12}, (_, i) => `<line x1="${x + 3 + i*5.5}" y1="${BOT}" x2="${x + 3 + i*5.5}" y2="${BOT+14}" stroke="${st.bands[0] ? st.bands[0].c : '#FAB202'}" stroke-width="1.6"/>`).join('')}`).join('')}
+    ${fo(LX, upperTop, SW, upperH, extra)}
+    ${fo(RX, upperTop, SW, upperH, logo)}
+    ${fo(LX, lowerTop, SW, lowerH, `<div class="sv-name">${words(S.nameOnSash)}</div>`)}
+    ${fo(RX, lowerTop, SW, lowerH, `<div class="sv-small">${words(S.course)}</div>`)}
+  </svg>`;
+}
+
+async function openPreview(){
+  $('#pvBody').innerHTML = `<p class="pv-meta">Drawing your sash…</p>`;
   $('#previewSheet').hidden = false;
   $('#pvClose').focus();
+  const st = await readStripes(img());
+  $('#pvBody').innerHTML = `<div class="pv-wrap">${sashSvg(st)}</div>
+  <p class="pv-meta">${esc(P.name)} · ${S.mode === 'woven' ? 'Woven' : 'Embroidery'}${S.express ? ' · Express' : ''}</p>`;
 }
 $('#pvClose').onclick = () => { $('#previewSheet').hidden = true; };
 $('#previewSheet').addEventListener('click', e => { if (e.target.id === 'previewSheet') $('#previewSheet').hidden = true; });

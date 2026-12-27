@@ -22,7 +22,7 @@
 <script>
 const API_URL = 'PASTE_WEB_APP_URL_HERE';
 const WHATSAPP = '233240110854';
-const STATE_KEY = 'sa_order_v1', LOGO_KEY = 'sa_order_logo_v1';
+const STATE_KEY = 'sa_order_v2';
 const q = new URLSearchParams(location.search);
 const reference = q.get('reference') || q.get('trxref') || '';
 const el = document.getElementById('done');
@@ -32,16 +32,15 @@ const wa = msg => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
 const retryUrl = saved ? `order.html?id=${encodeURIComponent(saved.patternId)}&resume=1` : 'index.html';
 
 async function complete(){
-  let logo = ''; try { logo = sessionStorage.getItem(LOGO_KEY) || ''; } catch(e){}
   const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action:'complete', reference, logo }) });
+    body: JSON.stringify({ action:'complete', reference }) });
   const out = await res.json();
   if (!out.ok) throw new Error(out.error || 'Could not confirm');
   return out.data;
 }
 
 function success(d){
-  try { sessionStorage.removeItem(STATE_KEY); sessionStorage.removeItem(LOGO_KEY); } catch(e){}
+  try { sessionStorage.removeItem(STATE_KEY); } catch(e){}
   const held = d.status === 'Check payment';
   el.innerHTML = `
     <div class="done-ico">✓</div>
