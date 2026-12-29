@@ -37,6 +37,7 @@
 <body>
 <div class="topbar"><span class="brand-name">Sash Afrique <span>Finance</span></span>
   <span style="display:flex;gap:8px;align-items:center">
+    <a class="topbar-link" id="statsLink" hidden href="stats.html" style="color:#fff;text-decoration:none">Stats</a>
     <a class="topbar-link" id="dashLink" hidden href="https://www.sashafrique.com/dashboard/" target="_blank" rel="noopener" style="background:#FAB202;color:#000;border-color:#FAB202;font-weight:700;text-decoration:none">Dashboard ↗</a>
     <button type="button" class="topbar-link" id="logout" hidden style="background:none;color:#ddd;cursor:pointer">Sign out</button>
   </span></div>
@@ -60,7 +61,7 @@ function toast(t){ const d = document.createElement('div'); d.className = 'toast
 function when(s){ const d = new Date(String(s).slice(0,19) + 'Z'); return isNaN(d) ? esc(s) : d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Africa/Accra' }); }
 
 function showLogin(msg){
-  $('#logout').hidden = true; $('#dashLink').hidden = true;
+  $('#logout').hidden = true; $('#dashLink').hidden = true; $('#statsLink').hidden = true;
   $('#root').innerHTML = `<div class="login"><h1 style="font-family:var(--serif)">Payments to check</h1>
     <p class="fine">Sign in to confirm or reject MoMo payments from the samples page.</p>
     <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password"></label>
@@ -70,7 +71,7 @@ function showLogin(msg){
 }
 
 async function load(){
-  $('#logout').hidden = false; $('#dashLink').hidden = false;
+  $('#logout').hidden = false; $('#dashLink').hidden = false; $('#statsLink').hidden = false;
   $('#root').innerHTML = `<div class="adm"><p class="fine">Loading…</p></div>`;
   try { data = await api({ action:'adminList' }); render(); } catch(e){ if (token()) $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
 }
