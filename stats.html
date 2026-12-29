@@ -111,6 +111,8 @@ const PAGE = { gallery:'Patterns gallery', pattern:'Pattern page', order:'Order 
 const SRC = { instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', whatsapp:'WhatsApp', google:'Google', linkedin:'LinkedIn', youtube:'YouTube', x:'X (Twitter)', sashafrique:'sashafrique.com', other:'Other websites', direct:'Direct / unknown' };
 const DEV = { mobile:'Phone', tablet:'Tablet', desktop:'Computer' };
 let Q = { period: 'd30', src: '', dev: '' }, D = null;
+// Opened from the Finance OS: it passes its samples sign-in in the address (#t=…). Keep it here and tidy the address.
+(function(){ const m = location.hash.match(/^#t=([A-Za-z0-9]{20,80})$/); if (m){ try{ sessionStorage.setItem('sa_admin_token', m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); } })();
 const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
 
 async function api(body){
