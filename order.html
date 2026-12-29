@@ -133,24 +133,6 @@ function render(){
 }
 
 function img(){ return (P.images && P.images[0]) || ''; }
-// A card with a small live drawing of the sash. Tapping it opens the big preview.
-function previewCard(title, sub){
-  return `<button type="button" class="pv-card" id="pvCard" aria-label="See a bigger preview of your sash">
-    <span class="pv-mini" id="pvMini"><span class="pv-dots">Drawing…</span></span>
-    <span class="pv-card-text">
-      <span class="pv-eyebrow">Live preview</span>
-      <b>${title}</b>
-      <span class="pv-sub">${sub}</span>
-      <span class="pv-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>See my sash</span>
-    </span>
-  </button>`;
-}
-let miniT = null;
-function drawMini(){
-  const box = $('#pvMini'); if (!box) return;
-  readStripes(img()).then(st => { const b = $('#pvMini'); if (b) b.innerHTML = sashSvg(st).replace(/id="shade"/, 'id="shadeMini"').replace(/url\(#shade\)/g, 'url(#shadeMini)'); });
-}
-
 function viewSash(){
   const ms = modes();
   return `
@@ -218,7 +200,6 @@ function viewText(){
   ${S.mode === 'woven' ? `<p class="notice">Woven text: up to 4 words, 9 letters per word, on each line. For more, choose embroidery in step 1.</p>` : ''}
   ${field('nameOnSash', 'Name on the sash', S.nameOnSash, { req:true, max:60, ph:'e.g. Kathleen Abena Adu-Gyamfi' })}
   ${field('course', 'Course and year', S.course, { max:80, ph:'e.g. MSc Finance 2027' })}
-  ${previewCard('See how your sash will look', 'It changes as you type. Tap to see it bigger.')}
 
   <h2 class="q">School or institution logo</h2>
   <div class="seg" role="radiogroup" aria-label="Logo">
@@ -327,9 +308,10 @@ function viewReview(){
   const ono = S.orderNo ? esc(S.orderNo) : '<span class="ono-wait">getting it…</span>';
   return `
   <section class="hero-mini">
-    <div><div class="eyebrow">Your order</div><h1>${esc(P.name)}</h1></div>
+    <img src="${esc(img())}" alt="">
+    <div><div class="eyebrow">Your order</div><h1>${esc(P.name)}</h1>
+    <button type="button" class="pv-btn" id="openPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>See a preview of your sash</button></div>
   </section>
-  ${previewCard('Check your sash before you pay', 'Make sure the name, course and extras look right. Tap to see it bigger.')}
   <div class="card paywith" id="payCard">
     <div class="pay-head">
       <div><span class="k">Total to pay</span><b class="amt big">${money(total())}</b></div>
@@ -392,9 +374,8 @@ function bind(){
   const both = $('#logoBothSides'); if (both) both.onchange = () => { collect(); S.logoBothSides = both.checked; if (both.checked){ S.extraType = 'none'; S.extraText = ''; } const y = window.scrollY; render(); window.scrollTo(0, y); };
   document.querySelectorAll('[data-second]').forEach(b => b.onclick = () => { collect(); S.logoSecond = b.dataset.second; const y = window.scrollY; render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
-  document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); clearTimeout(miniT); miniT = setTimeout(drawMini, 350); }));
+  document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); liveHints(); save(); }));
   const pv = $('#openPreview'); if (pv) pv.onclick = openPreview;
-  const pc = $('#pvCard'); if (pc){ pc.onclick = openPreview; drawMini(); }
   bindLocation();
   document.querySelectorAll('[data-copy]').forEach(cp => cp.onclick = async () => { try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = 'Copied'; } catch(e){ cp.textContent = 'Hold to copy'; } setTimeout(() => cp.textContent = 'Copy', 2000); });
   document.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { collect(); S.payMethod = b.dataset.pay; save(); const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); if (quote) showQuote(); });
