@@ -96,7 +96,7 @@
 </style>
 </head>
 <body>
-<div class="topbar"><span class="brand-name">Sash Afrique <span>Stats</span></span><button type="button" class="topbar-link" id="logout" hidden style="background:none;color:#ddd;cursor:pointer">Sign out</button></div>
+<div class="topbar"><a class="topbar-link" id="backFos" href="https://finance.sashafrique.com/" style="background:#FAB202;color:#0a0a0a;font-weight:700;text-decoration:none;border-radius:999px;padding:8px 14px;margin-right:12px">&larr; Back to Finance</a><span class="brand-name" style="margin-right:auto">Sash Afrique <span>Stats</span></span><button type="button" class="topbar-link" id="logout" hidden style="background:none;color:#ddd;cursor:pointer">Sign out</button></div>
 <main id="root"></main>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
@@ -415,6 +415,12 @@ function render(){
 }
 
 token() ? load() : showLogin();
+</script>
+<script>
+// Opened from the Finance OS in a new tab: going back closes this tab, so the Finance page is right there. Otherwise open it here.
+document.getElementById('backFos').addEventListener('click', e => {
+  try { if (window.opener && !window.opener.closed){ e.preventDefault(); window.opener.focus(); window.close(); } } catch(err){}
+});
 </script>
 </body>
 </html>
