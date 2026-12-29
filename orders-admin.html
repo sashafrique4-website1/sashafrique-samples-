@@ -102,12 +102,24 @@ function render(){
         <div class="ptop"><b>${esc(r.order_no)} · ${esc(r.achiever_name)}</b><span class="pamt">${money(r.amount_paid)}</span></div>
         <div class="meta">${esc(r.status)} · ready ${esc(r.ready_date)} · SMS ${esc(r.sms_status)} · finance ${esc(r.finance_status)}</div>
         ${details(r)}
+        <div class="acts"><button class="bt no" style="border-color:#444;color:#FAB202" data-receipt="${esc(r.order_no)}">Copy receipt link</button></div>
       </div>`).join('') : `<p class="empty">No orders yet.</p>`)}
     <button class="bt no" style="width:100%;margin-top:8px;border-color:#444;color:#ddd" id="refresh">Refresh</button>
   </div>`;
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
   $('#refresh').onclick = load;
   document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b));
+  document.querySelectorAll('[data-receipt]').forEach(b => b.onclick = () => receiptLink(b));
+}
+
+async function receiptLink(btn){
+  btn.disabled = true;
+  try {
+    const d = await api({ action:'adminReceiptLink', orderNo: btn.dataset.receipt });
+    try { await navigator.clipboard.writeText(d.link); toast('Receipt link for ' + d.orderNo + ' copied'); }
+    catch(e){ prompt('Receipt link for ' + d.orderNo + ' (copy it):', d.link); }
+  } catch(e){ toast(e.message); }
+  btn.disabled = false;
 }
 
 async function act(btn){

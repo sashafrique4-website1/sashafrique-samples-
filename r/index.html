@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Your receipt · Sash Afrique</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --gold:#FAB202; --ink:#0d0d0d; --muted:#6b6b6b; --line:#e7e2d6; --serif:'Playfair Display', Georgia, serif; --sans:'Inter', system-ui, -apple-system, sans-serif; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:#0a0a0a; color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  .wrap{ max-width:480px; margin:0 auto; padding:20px 14px calc(28px + env(safe-area-inset-bottom)); }
+  .paper{ background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  .head{ background:#000; color:#fff; padding:22px 22px 18px; text-align:center; border-bottom:4px solid var(--gold); }
+  .head img{ height:62px; display:block; margin:0 auto 10px; }
+  .head .tag{ font-family:var(--serif); font-style:italic; font-size:13.5px; color:var(--gold); }
+  .title{ display:flex; justify-content:space-between; align-items:center; padding:20px 22px 4px; }
+  .title h1{ font-family:var(--serif); font-size:26px; margin:0; font-weight:700; }
+  .stamp{ border:2.5px solid #0d0d0d; color:#0d0d0d; font-weight:700; letter-spacing:.18em; font-size:13px; padding:5px 10px 5px 12px; border-radius:6px; transform:rotate(-4deg); }
+  .stamp.refunded{ border-color:#9b1c1c; color:#9b1c1c; }
+  .hello{ padding:2px 22px 14px; color:var(--muted); font-size:14px; line-height:1.5; }
+  .key{ margin:0 22px; border:1.5px solid #0d0d0d; border-radius:14px; overflow:hidden; }
+  .key .row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:13px 16px; }
+  .key .row + .row{ border-top:1px solid var(--line); }
+  .key .lbl{ font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .key .val{ font-weight:800; font-size:19px; text-align:right; white-space:nowrap; }
+  .key .amount{ background:#0d0d0d; color:#fff; }
+  .key .amount .lbl{ color:#bdbdbd; }
+  .key .amount .val{ color:var(--gold); font-size:24px; }
+  .note{ padding:8px 22px 0; font-size:12.5px; color:var(--muted); line-height:1.5; }
+  h2{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:22px 22px 8px; font-weight:700; }
+  dl{ margin:0 22px; display:grid; grid-template-columns:auto 1fr; gap:9px 14px; font-size:14.5px; }
+  dt{ color:var(--muted); }
+  dd{ margin:0; text-align:right; font-weight:500; overflow-wrap:anywhere; }
+  .lines{ margin:0 22px; font-size:14.5px; }
+  .lines .ln{ display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--line); }
+  .lines .ln.total{ border-bottom:0; border-top:2px solid #0d0d0d; margin-top:4px; padding-top:12px; font-weight:800; font-size:17px; }
+  .foot{ margin-top:22px; padding:18px 22px 22px; background:#faf7ef; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); line-height:1.6; text-align:center; }
+  .foot b{ color:var(--ink); }
+  .foot .motto{ font-family:var(--serif); font-style:italic; color:var(--ink); font-size:14px; margin-bottom:6px; }
+  .actions{ display:grid; gap:10px; margin-top:16px; }
+  .btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:50px; border-radius:12px; font:600 15.5px var(--sans); text-decoration:none; cursor:pointer; border:0; }
+  .btn.gold{ background:var(--gold); color:#0d0d0d; }
+  .btn.ghost{ background:transparent; color:#fff; border:1.5px solid #3a3a3a; }
+  .msg{ background:#fff; border-radius:18px; padding:28px 22px; text-align:center; }
+  .msg h1{ font-family:var(--serif); font-size:24px; margin:0 0 8px; }
+  .msg p{ color:var(--muted); line-height:1.55; margin:0 0 18px; }
+  .skel{ height:420px; border-radius:18px; background:linear-gradient(90deg,#161616 25%,#202020 50%,#161616 75%); background-size:200% 100%; animation:sh 1.2s infinite; }
+  @keyframes sh{ to{ background-position:-200% 0; } }
+  @media print{
+    html,body{ background:#fff; }
+    .wrap{ max-width:none; padding:0; }
+    .paper{ box-shadow:none; border-radius:0; }
+    .actions{ display:none; }
+    .head, .key .amount{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .foot{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="skel" aria-label="Loading your receipt"></div></div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const ghs = n => 'GH₵ ' + Number(n).toLocaleString('en-GH', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const wa = n => String(n || '233240110854').replace(/\D/g, '');
+
+function problem(title, text, whatsapp) {
+  app.innerHTML = `<div class="msg"><h1>${esc(title)}</h1><p>${esc(text)}</p>
+    <a class="btn gold" href="https://wa.me/${wa(whatsapp)}?text=${encodeURIComponent('Hello Sash Afrique, I need help with my receipt.')}">Chat with us on WhatsApp</a></div>`;
+}
+
+function render(r) {
+  document.title = 'Receipt ' + r.orderNo + ' · Sash Afrique';
+  const first = String(r.achiever || '').split(' ')[0] || 'Achiever';
+  app.innerHTML = `
+  <article class="paper">
+    <header class="head"><img src="../logo.png" alt="Sash Afrique Ltd"><div class="tag">Celebrating and Empowering Achievers</div></header>
+    <div class="title"><h1>Receipt</h1><span class="stamp${r.refunded ? ' refunded' : ''}">${r.refunded ? 'REFUNDED' : 'PAID'}</span></div>
+    <p class="hello">Thank you, ${esc(first)}. Your payment is confirmed and your sash is in our queue.</p>
+
+    <section class="key">
+      <div class="row"><span class="lbl">Order number</span><span class="val">${esc(r.orderNo)}</span></div>
+      <div class="row amount"><span class="lbl">Amount paid</span><span class="val">${ghs(r.total)}</span></div>
+      <div class="row"><span class="lbl">Expected ready date</span><span class="val">${esc(r.readyDate)}</span></div>
+    </section>
+    <p class="note">The ready date counts working days only (no weekends or public holidays). We will text you when your sash is ready and send it to you.</p>
+
+    <h2>Your sash</h2>
+    <dl>
+      <dt>Pattern</dt><dd>${esc(r.pattern)}${r.tier ? ' · ' + esc(r.tier) : ''}</dd>
+      <dt>Inscription</dt><dd>${esc(r.mode)}</dd>
+      ${r.nameOnSash ? `<dt>Name on sash</dt><dd>${esc(r.nameOnSash)}</dd>` : ''}
+      <dt>Service</dt><dd>${r.express ? 'Express' : 'Standard'}</dd>
+    </dl>
+
+    <h2>Payment</h2>
+    <div class="lines">
+      <div class="ln"><span>Sash</span><span>${ghs(r.sashPrice)}</span></div>
+      ${r.express ? `<div class="ln"><span>Express service</span><span>${ghs(r.expressFee)}</span></div>` : ''}
+      <div class="ln total"><span>Total paid</span><span>${ghs(r.total)}</span></div>
+    </div>
+    <dl style="margin-top:12px">
+      <dt>Billed to</dt><dd>${esc(r.achiever)}</dd>
+      <dt>Paid on</dt><dd>${esc(r.paidOn)}</dd>
+      <dt>Paid by</dt><dd>${esc(r.payMethod)}${r.payRef ? ' · ref ' + esc(r.payRef) : ''}</dd>
+    </dl>
+
+    <footer class="foot">
+      <div class="motto">Let the sash tell the story.</div>
+      <b>Sash Afrique Ltd</b> · DN106 Agenda St, <span style="white-space:nowrap">GW-0968-4696</span>, Accra, Ghana<br>
+      +233 24 011 0854 · sashafrique4@gmail.com · www.sashafrique.com
+    </footer>
+  </article>
+  <div class="actions">
+    <button class="btn gold" type="button" onclick="window.print()">Save as PDF</button>
+    <a class="btn ghost" href="https://wa.me/${wa(r.whatsapp)}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about my order ' + r.orderNo + '.')}">Questions? Chat with us on WhatsApp</a>
+  </div>`;
+}
+
+(async function () {
+  const id = decodeURIComponent(location.search.slice(1)).trim();
+  if (!/^[A-Za-z]{1,6}\d{1,8}\.[a-z0-9]{10}$/.test(id)) return problem('This link is not complete', 'Please open the full receipt link from your SMS. If it still does not work, chat with us and we will send it again.');
+  try {
+    const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ action:'receipt', id }) });
+    const j = await res.json();
+    if (!j.ok) return problem('We could not open this receipt', j.error || 'Please try again in a moment.');
+    render(j.data);
+  } catch (e) {
+    problem('We could not load your receipt', 'Please check your internet connection and try again.');
+  }
+})();
+</script>
+</body>
+</html>
