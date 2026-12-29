@@ -221,6 +221,23 @@ const STEP_FIX = {
   'Submitted payment': 'People reach the payment screen but don\'t submit. Check they understand where to find the MoMo Transaction ID; add a picture of the MoMo SMS showing it.',
   'Payment confirmed': 'Submitted payments are not all being confirmed. Finance should check the payments list at least 3 times a day, and look at why payments are rejected.'
 };
+function storiesSection(){
+  const S = D.stories; if (!S) return '';
+  const w = S.watched, n = S.notWatched, opens = S.byPattern.reduce((a, x) => a + x.opens, 0);
+  const cmp = w.sessions && n.sessions ? `<div class="mix" style="margin-top:8px">
+      <div class="kpi"><div class="l">Watched a story → started an order</div><div class="v">${pct(w.started, w.sessions)}</div><div class="l">${num(w.started)} of ${num(w.sessions)} visits</div></div>
+      <div class="kpi"><div class="l">Did not watch → started an order</div><div class="v">${pct(n.started, n.sessions)}</div><div class="l">${num(n.started)} of ${num(n.sessions)} visits</div></div>
+      <div class="kpi"><div class="l">Watched → submitted payment</div><div class="v">${pct(w.submitted, w.sessions)}</div><div class="l">Did not watch: ${pct(n.submitted, n.sessions)}</div></div>
+    </div>` : '';
+  return section('Pattern stories (the videos)', opens ? `${num(opens)} plays` : 'No plays yet',
+    S.byPattern.length ? `<p class="note">Plays of the “Watch the story” video on pattern pages. Watched to the end = 90% or more of the video.</p>
+      <div class="tbl"><table><thead><tr><th>Pattern</th><th>Plays</th><th>Typical share watched</th><th>Watched to the end</th></tr></thead><tbody>
+      ${S.byPattern.map(x => `<tr><td>${esc(x.name)}</td><td>${num(x.opens)}</td><td>${x.measured ? x.avgPct + '%' : '–'}</td><td>${num(x.full)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <h2 style="margin-top:18px">Do people who watch order more?</h2>${cmp || '<p class="empty">Not enough visits yet to compare.</p>'}`
+    : `<p class="empty">Nobody has played a story yet in this period.</p>`);
+}
+
 function recommendations(){
   const out = [], k = D.kpis, P = D.previous ? D.previous.kpis : null;
   const add = (pri, area, saw, todo) => out.push({ pri, area, saw, todo });
@@ -264,6 +281,16 @@ function recommendations(){
     if (vc > .2) add('low', 'Traffic', `Visitors are up ${Math.round(vc * 100)}% on the period before.`, 'Note what you posted or ran in this period so you can repeat it.');
   }
   if (k.submitted && k.paidOrders < k.submitted * .8 && D.ordersFiltered) add('med', 'Finance', `${num(k.submitted)} payments were submitted but ${num(k.paidOrders)} were confirmed.`, STEP_FIX['Payment confirmed']);
+  // pattern stories
+  if (D.stories){
+    const w = D.stories.watched, n = D.stories.notWatched, rw = rate(w.started, w.sessions), rn = rate(n.started, n.sessions);
+    if (w.sessions >= 15 && n.sessions >= 15){
+      if (rw > rn * 1.3) add('low', 'Stories', `Visitors who watch a pattern's story start an order more often (${Math.round(rw * 100)}% against ${Math.round(rn * 100)}%).`, 'Make a story video for the next patterns, starting with the most opened ones that have none.');
+      else if (rw < rn * .8) add('med', 'Stories', `Visitors who watch a story start fewer orders (${Math.round(rw * 100)}% against ${Math.round(rn * 100)}%).`, 'Check that each video ends with a clear “Order this sash” moment, and that people are not leaving the page from the video.');
+    }
+    const weak = D.stories.byPattern.filter(x => x.measured >= 10 && x.avgPct < 40).sort((a, b) => a.avgPct - b.avgPct)[0];
+    if (weak) add('med', 'Stories', `People stop the “${weak.name}” story early: they watch about ${weak.avgPct}% of it.`, 'Look at the first 5 seconds of that video. Start with the strongest line or image, not a slow intro.');
+  }
   const order = { high: 0, med: 1, low: 2 };
   return out.sort((a, b) => order[a.pri] - order[b.pri]).slice(0, 6);
 }
@@ -284,6 +311,9 @@ function csv(){
   r(); r('Group order step', 'Typical seconds', 'Visits measured'); D.timeGroup.forEach(x => r(x.label, x.seconds, x.samples));
   r(); r('Page', 'Typical seconds', 'Views', 'WhatsApp taps'); D.timePages.forEach(x => r(PAGE[x.page] || x.page, x.seconds, D.viewsByPage[x.page] || 0, (D.whatsapp.find(w => w.page === x.page) || {}).taps || 0));
   r(); r('Pattern', 'Opened', 'Started', 'Submitted', 'Paid', 'Sashes', 'Revenue (GHS)'); D.patterns.forEach(p => r(p.name, p.views, p.started, p.submitted, p.paid, p.sashes, p.revenue));
+  if (D.stories){ r(); r('Pattern story', 'Plays', 'Typical % watched', 'Watched to the end'); D.stories.byPattern.forEach(x => r(x.name, x.opens, x.measured ? x.avgPct : '', x.full));
+    r('Visits that watched a story', D.stories.watched.sessions, 'started an order', D.stories.watched.started, 'submitted', D.stories.watched.submitted);
+    r('Visits that did not watch', D.stories.notWatched.sessions, 'started an order', D.stories.notWatched.started, 'submitted', D.stories.notWatched.submitted); }
   r(); r('Source', 'Visits', 'Paid'); D.sources.forEach(x => r(SRC[x.name] || x.name, x.sessions, x.submitted));
   r(); r('Device', 'Visits', 'Paid'); D.devices.forEach(x => r(DEV[x.name] || x.name, x.sessions, x.submitted));
   const text = '\ufeff' + rows.map(a => a.map(v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
@@ -361,6 +391,7 @@ function render(){
         D.patterns.length ? `<p class="note">Opened = visits that opened the pattern page. Started = began an order. Paid = confirmed by Finance.</p><div class="tbl"><table><thead><tr><th>Pattern</th><th>Opened</th><th>Started</th><th>Submitted</th><th>Paid</th><th>Sashes</th><th>Revenue</th><th>Opened → paid</th></tr></thead><tbody>
         ${D.patterns.map(p => `<tr><td>${esc(p.name)}</td><td>${num(p.views)}</td><td>${num(p.started)}</td><td>${num(p.submitted)}</td><td>${num(p.paid)}</td><td>${num(p.sashes)}</td><td>${money(p.revenue)}</td><td>${pct(p.paid, p.views)}</td></tr>`).join('')}
         </tbody></table></div>` : `<p class="empty">Nothing recorded yet.</p>`)}
+      ${storiesSection()}
     </div>
 
     <div class="grid two" style="margin-top:14px;align-items:start">

@@ -26,6 +26,16 @@
   <img id="lightboxImg" src="" alt="">
 </div>
 
+<div class="story-modal" id="storyModal" role="dialog" aria-modal="true" aria-label="Pattern story">
+  <div class="story-box">
+    <button type="button" class="story-close" id="storyClose" aria-label="Close the video">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+    <video id="storyVideo" playsinline controls preload="none" controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+    <a class="btn-cta gold story-order" id="storyOrder" href="#">Order this sash</a>
+  </div>
+</div>
+
 <script src="patterns.js"></script>
 <script>
 (async function(){
@@ -48,6 +58,9 @@
     return;
   }
   const mainImg = patternImages(pattern)[0];
+  // The story video for this pattern (the premium edition shares the standard pattern's story).
+  const STORIES = { 'sernam':1, 'kwame-nkrumah':1, 'malcolm-x':1, 'yaa-asantewaa':1, 'thomas-sankara':1, 'azumah-nelson':1 };
+  const storyId = STORIES[pattern.id] ? pattern.id : (STORIES[pattern.id.replace(/^premium-/, '')] ? pattern.id.replace(/^premium-/, '') : '');
   const achievers = pattern.achievers || [];
   const orderUrl = 'https://www.sashafrique.com/order';
   const priceOptions = pattern.priceOptions || [];
@@ -77,11 +90,17 @@
       <img src="${mainImg}" alt="${pattern.name} kente pattern" draggable="false">
       <div class="watermark"></div>
       <div class="watermark-text">SASH AFRIQUE</div>
+      ${storyId ? `<button type="button" class="story-pill" id="storyPill"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Watch the story</button>` : ''}
     </div>
     <div class="content">
       <div class="eyebrow">Graduation Collection</div>
       <h1 class="pattern-name">${pattern.name}</h1>
       <p class="story">${pattern.story}</p>
+      ${storyId ? `
+      <button type="button" class="story-card" id="storyBtn" aria-label="Watch the story of the ${pattern.name} pattern">
+        <span class="story-thumb"><img src="stories/${storyId}.jpg" alt="" loading="lazy"><span class="story-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></span>
+        <span class="story-text"><b>Watch the story</b><span>What this pattern means · 45 sec</span></span>
+      </button>` : ''}
       ${priceOptions.length ? `<button type="button" class="price-badge detail" id="priceBadgeDetail">From ₵${Math.min(...priceOptions.map(o=>o.price))}</button>` : ''}
     </div>
 
@@ -181,6 +200,36 @@
   function closeLightbox(){ lightbox.classList.remove('open'); lightboxImg.src = ''; }
   document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+  /* ---------- pattern story video: plays on this page, so people stay one tap from ordering ---------- */
+  const storyBtn = document.getElementById('storyBtn');
+  if (storyBtn){
+    const modal = document.getElementById('storyModal'), video = document.getElementById('storyVideo');
+    let maxPct = 0, open = false;
+    video.addEventListener('timeupdate', () => { if (video.duration) maxPct = Math.max(maxPct, Math.round(video.currentTime / video.duration * 100)); });
+    video.addEventListener('ended', () => { maxPct = 100; });
+    const finish = () => {
+      if (!open) return; open = false;
+      window.saTrack && saTrack.event('storyend', { val: maxPct, pattern: pattern.id });
+    };
+    const close = () => { video.pause(); finish(); modal.classList.remove('open'); document.body.style.overflow = ''; };
+    const openStory = () => {
+      if (!video.src) { video.poster = `stories/${storyId}.jpg`; video.src = `stories/${storyId}.mp4`; }
+      document.getElementById('storyOrder').href = buildOrderUrl();
+      modal.classList.add('open'); document.body.style.overflow = 'hidden';
+      maxPct = 0; open = true; video.currentTime = 0;
+      const p = video.play(); if (p && p.catch) p.catch(() => {});
+      window.saTrack && saTrack.event('story', { pattern: pattern.id });
+    };
+    storyBtn.addEventListener('click', openStory);
+    document.getElementById('storyPill').addEventListener('click', openStory);
+    document.getElementById('storyClose').addEventListener('click', close);
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) close(); });
+    document.getElementById('storyOrder').addEventListener('click', () => { video.pause(); finish(); });
+    window.addEventListener('pagehide', finish);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && open) { video.pause(); } });
+  }
 
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('dragstart', e => e.preventDefault());
