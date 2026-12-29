@@ -493,7 +493,13 @@ async function pay(){
 // Reads the pattern photo and finds the stripe band on the sash, so the drawing
 // shows this pattern's own colours. Falls back to gold stripes if it can't.
 const stripeCache = {};
+// Patterns whose thin stripes the photo reader can't pick out cleanly: their stripes, drawn by hand.
+const Y = '#F2D27A', B = '#1F2FA8';
+const STRIPE_OVERRIDE = {
+  'jomo-kenyatta': { body:'#0d0d0d', ratio:.62, bands:[Y,B,Y,B,Y,B,Y].map(c => ({ c, h:1/7 })) }
+};
 function readStripes(src){
+  if (STRIPE_OVERRIDE[P.id]) return Promise.resolve(STRIPE_OVERRIDE[P.id]);
   if (stripeCache[src]) return Promise.resolve(stripeCache[src]);
   return new Promise(resolve => {
     const fallback = { body:'#0d0d0d', bands:[['#FAB202',.3],['#0d0d0d',.2],['#ffffff',.2],['#0d0d0d',.2],['#FAB202',.3]].map(([c,h])=>({c,h})), ratio:.45 };
@@ -544,7 +550,7 @@ function readStripes(src){
 
 // Text colour on the preview is worked out from the pattern photo. To fix a pattern by hand, add it here:
 // 'pattern-id': 'white' or 'gold'.
-const INK_OVERRIDE = { 'unimac-kente': 'gold' };
+const INK_OVERRIDE = { 'unimac-kente': 'gold', 'jomo-kenyatta': 'gold' };
 function hasWhiteStripes(st){
   if (INK_OVERRIDE[P.id]) return INK_OVERRIDE[P.id] === 'white';
   return (st.bands || []).some(b => {
