@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Group order — Sash Afrique</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="order.css">
+<style>
+  .names-box{ width:100%; min-height:190px; font:15px/1.6 var(--sans); }
+  .count-bar{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin:12px 0 6px; }
+  .count-pill{ background:var(--gold); color:#0a0a0a; font-weight:700; border-radius:999px; padding:6px 12px; font-size:14px; white-space:nowrap; }
+  .save-hint{ font-size:13px; color:var(--gold); text-align:right; }
+  .save-hint.ok{ color:#7ee2a8; }
+  .name-list{ list-style:none; margin:8px 0 0; padding:0; border:1px solid var(--hairline); border-radius:12px; overflow:hidden; }
+  .name-list li{ display:flex; gap:10px; padding:9px 12px; font-size:14.5px; border-top:1px solid rgba(255,255,255,.06); align-items:baseline; }
+  .name-list li:first-child{ border-top:0; }
+  .name-list .n{ color:var(--ink-muted); font-family:var(--mono); font-size:12px; min-width:26px; }
+  .name-list .who{ flex:1; }
+  .name-list .who small{ display:block; color:var(--ink-muted); font-size:12.5px; }
+  .name-list li.bad{ background:rgba(255,138,138,.08); }
+  .name-list li.bad .who small{ color:#ff8a8a; }
+  .name-list li.dup .who small{ color:var(--gold); }
+  .facts{ display:grid; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
+  .facts li{ display:flex; gap:10px; font-size:14px; line-height:1.45; color:#e6e6e6; }
+  .facts li b{ color:var(--gold); min-width:18px; }
+  .days{ width:100%; border-collapse:collapse; font-size:13.5px; margin-top:8px; }
+  .days td{ padding:6px 0; border-top:1px solid rgba(255,255,255,.06); }
+  .days td:last-child{ text-align:right; color:#fff; font-weight:600; }
+  .disc{ color:#7ee2a8; }
+  .brk{ display:flex; justify-content:space-between; font-size:14px; padding:4px 0; color:var(--ink-muted); }
+  .brk b{ color:#fff; font-weight:600; }
+  .brk.disc, .brk.disc b{ color:#7ee2a8; }
+  .pay-head + .brk{ margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
+</style>
+</head>
+<body class="view-order">
+
+<div class="topbar">
+  <a class="back" id="backLink" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    <span id="backText">Pattern</span>
+  </a>
+  <img class="brand-mark" src="logo.png" alt="Sash Afrique">
+</div>
+
+<div class="steps" aria-label="Order progress">
+  <div class="steps-bar"><span id="stepsFill"></span></div>
+  <div class="steps-label"><span id="stepNum">Step 1 of 5</span> · <span id="stepName">Your sash</span></div>
+</div>
+
+<main id="app"><p class="loading">Loading…</p></main>
+
+<div class="paybar" id="paybar" hidden>
+  <div class="paybar-total"><span class="paybar-label" id="barLabel">Total</span><span class="paybar-amount" id="barTotal">₵0</span></div>
+  <button type="button" class="paybar-btn" id="nextBtn">Continue</button>
+</div>
+
+<script>
+/* =====================================================================
+   Sash Afrique GROUP ORDERS (2 or more sashes, one pattern, one payment).
+   The person leading the order adds everyone's names and pays once.
+   Nothing becomes an order until Finance confirms the payment.
+   ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
+const WHATSAPP = '233240110854';
+const MAPS_KEY = '';
+const STATE_KEY = 'sa_group_v1';
+const ADINKRA = ["Gye Nyame", "Sankofa (heart)", "Sankofa (bird)", "Nyame Dua", "Dwennimmen", "Akoma", "Akoma Ntoso", "Adinkrahene", "Nkyinkyim", "Funtunfunefu Denkyemfunefu", "Ese Ne Tekrema", "Mate Masie", "Aya", "Hye Won Hye", "Eban", "Duafe", "Bese Saka", "Nsoromma", "Akoben", "Osram Ne Nsoromma", "Odo Nyera Fie Kwan", "Nkonsonkonson", "Nyansapo", "Fawohodie", "Boa Me Na Me Mmoa Wo", "Ananse Ntontan", "Nyame Biribi Wo Soro", "Wawa Aba", "Mpatapo", "Sesa Wo Suban", "Owo Foro Adobe", "Nea Onnim", "Aban", "Abe Dua", "Abusua Pa", "Adwo", "Agyindawuru", "Akofena", "Akoko Nan", "Ani Bere A Enso Gya", "Anyi Me Aye A", "Asaawa", "Asase Ye Duru", "Asetena Pa", "Awurade Baatanfo", "Bi Nka Bi", "Boafo Ye Na", "Dame Dame", "Denkyem", "Dono", "Dono Ntoaso", "Epa", "Esono Anantam", "Fafanto", "Fihankra", "Fofo", "Gye W'ani", "Hwe Mu Dua", "Kete Pa", "Kintinkantan", "Kokuromotie", "Kramo Bone Amma Yeanhu Kramo Pa", "Kuronti Ne Akwamu", "Kwatakye Atiko", "Kyemfere", "Mako", "Me Ware Wo", "Mekyia Wo", "Menso Wo Kenten", "Mframadan", "Mmere Dane", "Mmusuyidee", "Mo No Yo", "Mpuannum", "Mrammuo", "Nante Yie", "Nea Ope Se Obedi Hene", "Nkotimsefo Mpua", "Nkrabea", "Nkyimu", "Nnampo Pa Baanu", "Nokore", "Nsaa", "Nserewa", "Nteasee", "Nya Gyidie", "Nyame Nnwu Na Mawu", "Nyame Nti", "Nyame Ye Ohene", "Obohemmaa", "Okodee Mmowere", "Okuafo Pa", "Onyankopon Adom Nti Biribiara Beye Yie", "Owuo Atwedee", "Pempamsie", "Sepow", "Som Onyankopon", "Sunsum", "Tabono", "Tamfo Bebre", "UAC Nkanea", "Wo Nsa Da Mu", "Woforo Dua Pa"];
+const STEPS = ['Your sash', 'Names', 'Logo & extras', 'Delivery', 'Review & pay'];
+// Shown before the server answers; the server's Settings tab is the final word.
+let G = { min:2, max:300, discountFrom:20, discountPercent:5, days:[{from:2,days:7},{from:20,days:10},{from:50,days:14},{from:100,days:14,tbc:true}] };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₵' + (Math.round(n * 100) / 100).toLocaleString('en-GH', { minimumFractionDigits: Number.isInteger(Math.round(n*100)/100) ? 0 : 2, maximumFractionDigits: 2 });
+
+let P = null, S = {}, step = 0, quote = null, CFG = null;
+
+function save(){ try{ localStorage.setItem(STATE_KEY, JSON.stringify({ ...S, step })); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); }catch(e){ return null; } }
+
+/* ---------------- pricing (shown here; the server re-checks) ---------------- */
+function modeOption(mode){ return (P.priceOptions || []).find(o => String(o.method).toLowerCase().includes(mode)); }
+function modes(){ return ['embroidery','woven'].filter(m => modeOption(m)); }
+function unit(){ const o = modeOption(S.mode); return o ? Number(o.price) : 0; }
+function qty(){ return names().filter(x => x.name).length; }
+function pct(){ return qty() >= G.discountFrom ? G.discountPercent : 0; }
+function subtotal(){ return Math.round(unit() * qty() * 100) / 100; }
+function total(){ return Math.round(subtotal() * (1 - pct()/100) * 100) / 100; }
+function band(n){ let b = G.days[0]; G.days.forEach(x => { if (n >= x.from) b = x; }); return b; }
+function daysText(n){ const b = band(Math.max(n, G.min)); return b.tbc ? `at least ${b.days} working days` : `${b.days} working days`; }
+
+/* ---------------- the names list ----------------
+   One name per line. Pasted WhatsApp lists often start with "1.", "1)", "-", "•": those are removed.
+   A different course goes after a comma: "Efua Asante, BSc Nursing 2027". */
+function cleanLine(l){
+  return l.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '')
+          .replace(/^\s*(?:\d{1,3}\s*[.)\-:]|[-•*·–—>])\s*/, '')
+          .replace(/\s+/g, ' ').trim();
+}
+function names(){
+  return String(S.namesText || '').split(/\r?\n/).map(cleanLine).filter(Boolean).map(l => {
+    const i = l.indexOf(',');
+    return i > 0 ? { name: l.slice(0, i).trim().slice(0, 60), course: l.slice(i + 1).trim().slice(0, 80) } : { name: l.slice(0, 60), course: '' };
+  }).filter(x => x.name);
+}
+function wovenIssue(text){
+  if (S.mode !== 'woven' || !text) return '';
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 4) return `Too many words to weave (${words.length}; most is 4).`;
+  const long = words.find(w => w.replace(/[^A-Za-z0-9]/g,'').length > 9);
+  if (long) return `"${long}" is longer than 9 letters, too long to weave.`;
+  return '';
+}
+function nameIssues(){
+  const list = names(), seen = {}, out = [];
+  list.forEach((x, i) => {
+    const key = x.name.toLowerCase();
+    const w = wovenIssue(x.name) || wovenIssue(x.course || S.course);
+    out.push({ ...x, issue: w, dup: !w && seen[key] ? `Same name as number ${seen[key]}. Remove it if it's a repeat.` : '' });
+    if (!seen[key]) seen[key] = i + 1;
+  });
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+(async function(){
+  const q = new URLSearchParams(location.search);
+  let list = [];
+  try { list = (await (await fetch('patterns.json')).json()).patterns || []; }
+  catch(e){ $('#app').innerHTML = `<p class="loading">Could not load the patterns. Please refresh.</p>`; return; }
+  const saved = load();
+  const id = q.get('id') || (saved && saved.patternId);
+  P = list.find(p => p.id === id);
+  if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first, then tap <b>Order for a class or group</b>.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
+  $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
+  const fresh = { patternId: P.id, mode: modes()[0], namesText:'', course:'', institution:'',
+    extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, logoSecond:'same', institution2:'', adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'', deliveryPin:'' };
+  // Keep a half-typed names list if they come back to the same pattern (the list can take a while to collect).
+  S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : (saved && saved.namesText ? { ...fresh, namesText: saved.namesText, course: saved.course || '', institution: saved.institution || '' } : fresh);
+  if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
+  if (!modes().includes(S.mode)) S.mode = modes()[0];
+  step = (saved && saved.patternId === P.id) ? Math.min(saved.step || 0, 3) : 0;
+  if (!S.mode){ $('#app').innerHTML = `<div class="card"><p>This pattern can't be ordered online yet. <a href="https://wa.me/${WHATSAPP}">Chat with us on WhatsApp</a>.</p></div>`; return; }
+  $('#paybar').hidden = false;
+  render();
+  api({ action:'config' }).then(c => { CFG = c; if (c.group) G = c.group; updateBar(); if (step === 0){ const y = window.scrollY; render(); window.scrollTo(0, y); } }).catch(() => {});
+})();
+
+/* ---------------- rendering ---------------- */
+function updateBar(){
+  const n = qty();
+  $('#barLabel').textContent = n ? `Total · ${n} sash${n === 1 ? '' : 'es'}` : 'Per sash';
+  $('#barTotal').textContent = money(n ? total() : unit());
+}
+function render(){
+  $('#stepsFill').style.width = ((step + 1) / STEPS.length * 100) + '%';
+  $('#stepNum').textContent = `Step ${step + 1} of ${STEPS.length}`;
+  $('#stepName').textContent = STEPS[step];
+  $('#backText').textContent = step === 0 ? 'Pattern' : 'Back';
+  $('#nextBtn').textContent = step === 4 ? 'Submit payment' : 'Continue';
+  $('#nextBtn').disabled = false;
+  const views = [viewSash, viewNames, viewExtras, viewDelivery, viewReview];
+  $('#app').innerHTML = views[step]();
+  bind();
+  updateBar();
+  window.scrollTo({ top: 0 });
+  save();
+  if (step === 4) loadQuote();
+}
+function img(){ return (P.images && P.images[0]) || ''; }
+
+function viewSash(){
+  const ms = modes();
+  return `
+  <section class="hero-mini">
+    <img src="${esc(img())}" alt="${esc(P.name)} kente pattern">
+    <div><div class="eyebrow">Group order</div>
+    <h1>${esc(P.name)}</h1>
+    <a class="link" href="index.html">Change pattern</a></div>
+  </section>
+
+  <div class="card">
+    <b>Ordering for your class or group?</b>
+    <ul class="facts">
+      <li><b>1</b><span>Everyone gets this pattern. You add all the names in one list.</span></li>
+      <li><b>2</b><span>You pay once for everyone and get one receipt.</span></li>
+      <li><b>%</b><span><b style="color:#fff;min-width:0">${G.discountPercent}% off</b> when you order ${G.discountFrom} sashes or more.</span></li>
+      <li><b>→</b><span>We deliver all the sashes together to one location.</span></li>
+    </ul>
+  </div>
+
+  <h2 class="q">How should the words be made?</h2>
+  <div class="choices">
+    ${ms.map(m => {
+      const o = modeOption(m);
+      return `<button type="button" class="choice${S.mode === m ? ' on' : ''}" data-mode="${m}" aria-pressed="${S.mode === m}">
+        <span class="dot"></span>
+        <span class="c-main"><b>${m === 'woven' ? 'Woven' : 'Embroidery'}</b>
+        <small>${m === 'woven' ? 'Woven into the kente on the loom. Up to 4 words, 9 letters each, per line.' : 'Stitched on after weaving. Longer names and courses are fine.'}</small></span>
+        <span class="c-price">${money(Number(o.price))}<small style="display:block;font-size:11px;color:var(--ink-muted);text-align:right">per sash</small></span>
+      </button>`; }).join('')}
+  </div>
+
+  <h2 class="q">How long it takes</h2>
+  <div class="card" style="margin-top:0">
+    <table class="days">
+      ${G.days.map((b, i) => { const next = G.days[i + 1]; return `<tr><td>${b.from}${next ? '–' + (next.from - 1) : '+'} sashes</td><td>${b.tbc ? 'From ' + b.days + ' working days, we confirm' : b.days + ' working days'}</td></tr>`; }).join('')}
+    </table>
+    <p class="fine" style="margin-top:10px">Counted from when we confirm your payment. Working days skip weekends and public holidays. Group orders don't have Express.</p>
+  </div>`;
+}
+
+function viewNames(){
+  return `
+  <h2 class="q">Who are the sashes for?</h2>
+  ${S.mode === 'woven' ? `<p class="notice">Woven: each name and course can have up to 4 words and 9 letters per word. For longer names, choose Embroidery in step 1.</p>` : ''}
+  ${field('course', 'Course and year, the same for everyone', S.course, { max:80, ph:'e.g. BSc Nursing 2027', hint:'Leave it empty if the sashes have only names.' })}
+  <label class="field"><span>Names <i>*</i></span>
+    <textarea id="namesText" class="names-box" rows="9" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ama Serwaa Mensah&#10;Kofi Boateng&#10;Efua Asante, BSc Midwifery 2027">${esc(S.namesText)}</textarea>
+    <small class="hint">One name per line, written exactly as it should appear on the sash. You can paste the list from WhatsApp. If someone's course is different, add it after a comma.</small>
+  </label>
+  <div id="namesLive">${namesLive()}</div>
+  <p class="err" id="formErr" role="alert"></p>`;
+}
+function namesLive(){
+  const list = nameIssues(), n = list.length;
+  if (!n) return '';
+  const need = G.discountFrom - n;
+  const hint = n > G.max ? `<span class="save-hint">For more than ${G.max}, chat with us on WhatsApp</span>`
+    : need > 0 ? `<span class="save-hint">Add ${need} more name${need === 1 ? '' : 's'} to save ${G.discountPercent}%</span>`
+    : `<span class="save-hint ok">${G.discountPercent}% group discount applied</span>`;
+  const bad = list.filter(x => x.issue).length;
+  return `<div class="count-bar"><span class="count-pill">${n} sash${n === 1 ? '' : 'es'} · ${money(total())}</span>${hint}</div>
+    ${bad ? `<p class="hint bad" style="margin:6px 2px">${bad} name${bad === 1 ? ' needs' : 's need'} fixing, marked in red below.</p>` : ''}
+    <ol class="name-list">${list.map((x, i) => `<li class="${x.issue ? 'bad' : x.dup ? 'dup' : ''}"><span class="n">${i + 1}</span>
+      <span class="who">${esc(x.name)}<small>${esc(x.issue || x.dup || (x.course ? x.course : (S.course || '')))}</small></span></li>`).join('')}</ol>`;
+}
+
+function viewExtras(){
+  const t = S.extraType;
+  return `
+  <p class="notice">These go on every sash in your order.</p>
+  <h2 class="q" style="margin-top:6px">School or institution logo</h2>
+  <div class="seg" role="radiogroup" aria-label="Logo">
+    ${[['find','Add the logo'],['none','No logo']].map(([k,l]) =>
+      `<button type="button" role="radio" aria-checked="${S.logoChoice===k}" class="seg-b${S.logoChoice===k?' on':''}" data-logo="${k}">${l}</button>`).join('')}
+  </div>
+  ${S.logoChoice === 'find' ? field('institution', 'School or institution', S.institution, { req:true, max:100, ph:'e.g. GIMPA, KNUST, University of Ghana', hint:"Just type the name. We already have the logos." }) +
+    `<label class="check"><input type="checkbox" id="logoBothSides"${S.logoBothSides ? ' checked' : ''}><span>Put a logo on both sides of the sash</span></label>` +
+    (S.logoBothSides ? `<div class="seg" role="radiogroup" aria-label="Second logo">
+      ${[['same','Same logo'],['different','A different logo']].map(([k,l]) =>
+        `<button type="button" role="radio" aria-checked="${S.logoSecond===k}" class="seg-b${S.logoSecond===k?' on':''}" data-second="${k}">${l}</button>`).join('')}</div>` +
+      (S.logoSecond === 'different' ? field('institution2', 'School or institution for the other side', S.institution2, { req:true, max:100, ph:'e.g. KNUST' }) : '') : '') : ''}
+
+  ${S.logoChoice === 'find' && S.logoBothSides ? `<p class="notice">With a logo on both sides, there's no space for a Bible verse, quote or Adinkra.</p>` : `
+  <h2 class="q">Add one more thing <small>(choose one)</small></h2>
+  <div class="seg" role="radiogroup" aria-label="Extra element">
+    ${[['none','Nothing'],['verse','Bible verse'],['quote','Quote'],['adinkra','Adinkra']].map(([k,l]) =>
+      `<button type="button" role="radio" aria-checked="${t===k}" class="seg-b${t===k?' on':''}" data-extra="${k}">${l}</button>`).join('')}
+  </div>
+  ${t === 'verse' ? field('extraText', 'Bible verse', S.extraText, { req:true, area:true, max:160, ph:'e.g. Hitherto hath the LORD helped us. 1 Samuel 7:12' }) : ''}
+  ${t === 'quote' ? field('extraText', 'Quote or class motto', S.extraText, { req:true, area:true, max:160, ph:'e.g. Together we rise.' }) : ''}
+  ${t === 'adinkra' ? adinkraPicker() : ''}`}
+  <p class="err" id="formErr" role="alert"></p>`;
+}
+
+function viewDelivery(){
+  return `
+  <h2 class="q">Your details</h2>
+  <p class="fine" style="margin-top:-4px">You're leading this order. We text the order updates and the receipt to you.</p>
+  ${field('achieverName', 'Your full name', S.achieverName, { req:true, max:80, autocomplete:'name' })}
+  ${field('phone', 'Phone number', S.phone, { req:true, type:'tel', inputmode:'tel', autocomplete:'tel', max:20, ph:'024 000 0000' })}
+  ${field('email', 'Email', S.email, { type:'email', inputmode:'email', autocomplete:'email', max:120 })}
+  <h2 class="q">Where should we deliver?</h2>
+  ${field('deliveryAddress', 'Delivery location', S.deliveryAddress, { req:!S.deliveryPin, max:200, ph:'e.g. UPSA main gate, East Legon', hint: 'All the sashes come together to this location. Area and a landmark, or paste a Google Maps link.' })}
+  <div id="mapBox">${mapPreview()}</div>
+  <p class="fine">Delivery is not included in this payment. We'll confirm the delivery cost when the sashes are ready.</p>
+  <p class="err" id="formErr" role="alert"></p>`;
+}
+
+function pinQuery(){
+  const pin = S.deliveryPin || '';
+  if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(pin)) return pin;
+  if (pin) return '';
+  return (S.deliveryAddress || '').trim().length >= 4 ? S.deliveryAddress.trim() + ', Ghana' : '';
+}
+function mapLink(){
+  const pin = S.deliveryPin || '';
+  if (/^https:\/\//.test(pin)) return pin;
+  const q = pinQuery(); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '';
+}
+function mapPreview(){
+  const q = pinQuery(), link = mapLink();
+  if (!q && !link) return '';
+  const label = S.deliveryPin ? 'Google Maps location added' : 'Check the map';
+  return `<div class="map-card">
+    ${q ? `<iframe class="map-frame" title="Map of your delivery location" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+      src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${S.deliveryPin ? 17 : 15}&output=embed"></iframe>` : ''}
+    <div class="map-foot"><span>${label}</span>${S.deliveryPin ? '<button type="button" class="link" id="clearPin">Remove pin</button>' : ''}<a href="${esc(link)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
+  </div>`;
+}
+function refreshMap(){ const box = $('#mapBox'); if (box){ box.innerHTML = mapPreview(); bindMap(); } }
+function bindMap(){
+  const c = $('#clearPin'); if (c) c.onclick = () => { S.deliveryPin = ''; save(); refreshMap(); };
+}
+function bindLocation(){
+  const addr = $('#deliveryAddress');
+  if (addr){
+    addr.addEventListener('input', () => {
+      const v = addr.value.trim();
+      if (/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*$/i.test(v)){ S.deliveryPin = v; S.deliveryAddress = ''; addr.value = ''; save(); refreshMap(); return; }
+      clearTimeout(addr._t); addr._t = setTimeout(() => { if (!/^-?\d/.test(S.deliveryPin)) refreshMap(); }, 900);
+    });
+    if (MAPS_KEY) loadPlaces(addr);
+  }
+  bindMap();
+}
+let placesReady = null;
+function loadPlaces(input){
+  if (!placesReady) placesReady = new Promise((ok, no) => {
+    window.__placesCb = ok; const sc = document.createElement('script');
+    sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(MAPS_KEY) + '&libraries=places&callback=__placesCb'; sc.async = true; sc.onerror = no; document.head.appendChild(sc);
+  });
+  placesReady.then(() => {
+    const ac = new google.maps.places.Autocomplete(input, { componentRestrictions:{ country:'gh' }, fields:['geometry','name','formatted_address'] });
+    ac.addListener('place_changed', () => {
+      const pl = ac.getPlace(); if (!pl || !pl.geometry) return;
+      S.deliveryAddress = input.value = [pl.name, pl.formatted_address].filter(Boolean).filter((x, i, a) => i === 0 || !a[0].includes(x)).join(', ').slice(0, 200);
+      S.deliveryPin = pl.geometry.location.lat().toFixed(6) + ',' + pl.geometry.location.lng().toFixed(6);
+      save(); refreshMap();
+    });
+  }).catch(() => {});
+}
+function logoText(){
+  if (S.logoChoice !== 'find') return 'No logo';
+  if (!S.logoBothSides) return S.institution || 'Not given';
+  return S.logoSecond === 'different' ? `${S.institution} on one side, ${S.institution2} on the other` : `${S.institution}, both sides`;
+}
+function line(label, value){ return value ? `<div class="row"><span>${label}</span><b>${esc(value)}</b></div>` : ''; }
+
+function field(id, label, value, opts = {}){
+  const tag = opts.area ? 'textarea' : 'input';
+  const attrs = `id="${id}" name="${id}" ${opts.type ? `type="${opts.type}"` : 'type="text"'} ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} ${opts.autocomplete ? `autocomplete="${opts.autocomplete}"` : 'autocomplete="off"'} ${opts.max ? `maxlength="${opts.max}"` : ''} placeholder="${esc(opts.ph || '')}"`;
+  return `<label class="field"><span>${label}${opts.req ? ' <i>*</i>' : ' <em>optional</em>'}</span>
+    ${opts.area ? `<textarea ${attrs} rows="3">${esc(value)}</textarea>` : `<input ${attrs} value="${esc(value)}">`}
+    ${opts.hint ? `<small class="hint" id="${id}Hint">${opts.hint}</small>` : `<small class="hint" id="${id}Hint"></small>`}
+  </label>`;
+}
+
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+function adinkraPicker(){
+  const q = (S.adinkraSearch || '').trim().toLowerCase();
+  let list = q ? ADINKRA.filter(a => a.toLowerCase().includes(q)) : ADINKRA;
+  const limit = q || S.adinkraAll ? list.length : 24;
+  if (S.extraText && !list.slice(0, limit).includes(S.extraText) && ADINKRA.includes(S.extraText)) list = [S.extraText, ...list.filter(a => a !== S.extraText)];
+  return `<p class="fine" style="margin-top:0">${S.extraText ? `Selected: <b style="color:#FAB202">${esc(S.extraText)}</b>` : 'Tap the symbol you want.'}</p>
+    <label class="field ad-search"><span class="sr">Search symbols</span><input type="search" id="adinkraSearch" value="${esc(S.adinkraSearch || '')}" placeholder="Search by name, e.g. Sankofa" autocomplete="off"></label>
+    <div class="adinkra-grid" role="radiogroup" aria-label="Adinkra symbols">
+      ${list.slice(0, limit).map(a => `<button type="button" role="radio" aria-checked="${S.extraText===a}" class="ad-tile${S.extraText===a?' on':''}" data-adinkra="${esc(a)}">
+        <img src="adinkra/${slug(a)}.svg" alt="" loading="lazy"><span>${esc(a)}</span></button>`).join('') || '<p class="fine">No symbol with that name.</p>'}
+    </div>
+    ${!q && !S.adinkraAll ? `<button type="button" class="btn-more" id="adinkraMore">Show all ${ADINKRA.length} symbols</button>` : ''}`;
+}
+
+
+function line(label, value){ return value ? `<div class="row"><span>${label}</span><b>${esc(value)}</b></div>` : ''; }
+
+function viewReview(){
+  if (S.logoChoice === 'find' && S.logoBothSides && S.extraType !== 'none'){ S.extraType = 'none'; S.extraText = ''; }
+  const extraLabel = { verse:'Bible verse', quote:'Quote', adinkra:'Adinkra' }[S.extraType];
+  const bank = CFG && CFG.bank;
+  const method = (S.payMethod === 'bank' && bank) ? 'bank' : 'momo';
+  const ono = S.orderNo ? esc(S.orderNo) : '<span class="ono-wait">getting it…</span>';
+  const n = qty(), list = names();
+  return `
+  <section class="hero-mini">
+    <img src="${esc(img())}" alt="">
+    <div><div class="eyebrow">Group order · ${n} sashes</div><h1>${esc(P.name)}</h1></div>
+  </section>
+  <div class="card paywith" id="payCard">
+    <div class="pay-head">
+      <div><span class="k">Total to pay</span><b class="amt big">${money(total())}</b></div>
+      <div class="ono-box"><span class="k">Your order number</span><b class="ono" id="orderNo">${ono}</b></div>
+    </div>
+    <div class="brk"><span>${n} sashes × ${money(unit())}</span><b>${money(subtotal())}</b></div>
+    ${pct() ? `<div class="brk disc"><span>Group discount (${pct()}%)</span><b>−${money(subtotal() - total())}</b></div>` : ''}
+    <div class="ready-line">Ready by <b id="readyDate">Checking…</b></div>
+    ${CFG && CFG.momoNumber ? `
+    ${bank ? `<div class="seg pay-seg" role="group" aria-label="How you will pay">
+      <button type="button" class="seg-b${method==='momo'?' on':''}" data-pay="momo">MoMo</button>
+      <button type="button" class="seg-b${method==='bank'?' on':''}" data-pay="bank">Bank transfer</button></div>` : ''}
+    ${method === 'momo' ? `
+    <div class="acct">
+      <span class="k">${esc(CFG.momoNetwork || 'MoMo')} number</span>
+      <div class="acct-row"><b class="acct-no">${esc(CFG.momoNumber)}</b><button type="button" class="copy" data-copy="${esc(CFG.momoNumber)}">Copy</button></div>
+      <span class="acct-name">${esc(CFG.momoName)}</span>
+    </div>` : `
+    <div class="acct">
+      <div class="row"><span>Bank</span><b>${esc(bank.name)}</b></div>
+      <div class="row"><span>Account name</span><b>${esc(bank.accountName)}</b></div>
+      ${bank.branch ? `<div class="row"><span>Branch</span><b>${esc(bank.branch)}</b></div>` : ''}
+      <span class="k" style="margin-top:10px">Account number</span>
+      <div class="acct-row"><b class="acct-no">${esc(bank.accountNumber)}</b><button type="button" class="copy" data-copy="${esc(bank.accountNumber)}">Copy</button></div>
+    </div>`}
+    <ol class="pay-steps">
+      <li>Send <b class="amt">${money(total())}</b> to the ${method === 'bank' ? 'account' : 'number'} above, in one payment.</li>
+      <li>Use your order number <b class="ono-inline">${ono}</b> as the reference.</li>
+      <li>Enter the ${method === 'bank' ? 'transaction reference from your bank' : '<b>Transaction ID</b> from your MoMo message'} below and tap <b>Submit payment</b>.</li>
+    </ol>
+    ${field('momoTxn', method === 'bank' ? 'Bank transaction reference' : 'MoMo Transaction ID', S.momoTxn || '', { req:true, max:40, ph: method === 'bank' ? 'e.g. FT26361ABC12' : 'e.g. 78234561209', hint: method === 'bank' ? 'It is on your bank receipt or transfer confirmation.' : 'It is in the SMS MoMo sends you after paying.' })}
+    ${field('momoSender', method === 'bank' ? 'Name on the bank account you paid from' : 'Name on the MoMo account you paid from', S.momoSender || S.achieverName || '', { req:true, max:80 })}
+    <p class="fine">Your payment confirms the order. Once we confirm it, we text you the receipt with the ready date.</p>`
+    : `<p>We couldn't load our payment details. Please refresh, or chat with us on WhatsApp.</p>`}
+  </div>
+  <details class="order-sum">
+    <summary>Check the order details</summary>
+    <div class="sum-block"><h3>Sash <button type="button" class="edit" data-go="0">Edit</button></h3>
+      ${line('Pattern', P.name)}${line('Inscription', S.mode === 'woven' ? 'Woven' : 'Embroidery')}</div>
+    <div class="sum-block"><h3>Names (${n}) <button type="button" class="edit" data-go="1">Edit</button></h3>
+      ${line('Course and year', S.course)}
+      <ol class="name-list" style="margin-bottom:6px">${list.map((x, i) => `<li><span class="n">${i + 1}</span><span class="who">${esc(x.name)}${x.course ? `<small>${esc(x.course)}</small>` : ''}</span></li>`).join('')}</ol></div>
+    <div class="sum-block"><h3>On every sash <button type="button" class="edit" data-go="2">Edit</button></h3>
+      ${line('Logo', logoText())}${extraLabel ? line(extraLabel, S.extraText) : ''}</div>
+    <div class="sum-block"><h3>Delivery <button type="button" class="edit" data-go="3">Edit</button></h3>
+      ${line('Name', S.achieverName)}${line('Phone', S.phone)}${line('Email', S.email)}${line('Deliver to', S.deliveryAddress || (S.deliveryPin ? 'Pinned on the map' : ''))}</div>
+  </details>
+  <p class="err" id="formErr" role="alert"></p>
+  <a class="help" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about a group order for the ' + P.name + ' pattern.')}" target="_blank" rel="noopener">Have a question? Chat with us on WhatsApp</a>`;
+}
+
+/* ---------------- events ---------------- */
+function rerender(){ const y = window.scrollY; render(); window.scrollTo(0, y); }
+function bind(){
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; rerender(); });
+  document.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => { collect(); if (S.extraType !== b.dataset.extra){ S.extraType = b.dataset.extra; S.extraText = ''; } rerender(); });
+  document.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => { collect(); S.logoChoice = b.dataset.logo; if (S.logoChoice !== 'find') S.logoBothSides = false; rerender(); });
+  document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; rerender(); });
+  const more = $('#adinkraMore'); if (more) more.onclick = () => { collect(); S.adinkraAll = true; rerender(); };
+  const srch = $('#adinkraSearch'); if (srch) srch.oninput = () => { S.adinkraSearch = srch.value; const grid = document.querySelector('.adinkra-grid'); const tmp = document.createElement('div'); tmp.innerHTML = adinkraPicker(); grid.replaceWith(tmp.querySelector('.adinkra-grid')); const m = $('#adinkraMore'); if (m) m.hidden = !!srch.value; document.querySelectorAll('[data-adinkra]').forEach(b => b.onclick = () => { collect(); S.extraText = b.dataset.adinkra; rerender(); }); };
+  const both = $('#logoBothSides'); if (both) both.onchange = () => { collect(); S.logoBothSides = both.checked; if (both.checked){ S.extraType = 'none'; S.extraText = ''; } rerender(); };
+  document.querySelectorAll('[data-second]').forEach(b => b.onclick = () => { collect(); S.logoSecond = b.dataset.second; rerender(); });
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { step = Number(b.dataset.go); render(); });
+  document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => { collect(); save(); live(); }));
+  bindLocation();
+  document.querySelectorAll('[data-copy]').forEach(cp => cp.onclick = async () => { try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = 'Copied'; } catch(e){ cp.textContent = 'Hold to copy'; } setTimeout(() => cp.textContent = 'Copy', 2000); });
+  document.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { collect(); S.payMethod = b.dataset.pay; save(); const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); if (quote) showQuote(); });
+}
+function live(){
+  const box = $('#namesLive');
+  if (box){ clearTimeout(box._t); box._t = setTimeout(() => { box.innerHTML = namesLive(); }, 250); }
+  updateBar();
+  const xh = document.getElementById('extraTextHint');
+  if (xh && (S.extraType === 'verse' || S.extraType === 'quote')){ const i = wovenIssue(S.extraText); xh.textContent = i || (S.extraText ? `${S.extraText.length}/160 characters` : ''); xh.classList.toggle('bad', !!i); }
+  const ch = document.getElementById('courseHint');
+  if (ch){ const i = wovenIssue(S.course); ch.textContent = i || 'Leave it empty if the sashes have only names.'; ch.classList.toggle('bad', !!i); }
+}
+function collect(){
+  ['namesText','course','institution','institution2','extraText','achieverName','phone','email','deliveryAddress','momoTxn','momoSender']
+    .forEach(k => { const el = document.getElementById(k); if (el) S[k] = el.value; });
+}
+function showErr(msg){ const e = $('#formErr'); if (e){ e.textContent = msg; e.scrollIntoView({ behavior:'smooth', block:'center' }); } }
+
+function validate(){
+  collect();
+  if (step === 1){
+    const n = qty();
+    if (n < G.min) return n ? `A group order needs at least ${G.min} names. For one sash, use the normal order page.` : 'Add the names, one per line.';
+    if (n > G.max) return `For more than ${G.max} sashes, please chat with us on WhatsApp.`;
+    const c = wovenIssue(S.course); if (c) return 'Course: ' + c;
+    const bad = nameIssues().find(x => x.issue);
+    if (bad) return `${bad.name}: ${bad.issue}`;
+  }
+  if (step === 2){
+    if (S.extraType !== 'none' && !S.extraText.trim()) return S.extraType === 'adinkra' ? 'Choose an Adinkra symbol.' : `Add the ${S.extraType}, or choose Nothing.`;
+    if (S.extraType === 'verse' || S.extraType === 'quote'){ const i = wovenIssue(S.extraText); if (i) return i; }
+    if (S.logoChoice === 'find' && !S.institution.trim()) return 'Type the school or institution for the logo, or choose No logo.';
+    if (S.logoChoice === 'find' && S.logoBothSides && S.logoSecond === 'different' && !(S.institution2 || '').trim()) return 'Type the school or institution for the other side.';
+  }
+  if (step === 3){
+    if (!S.achieverName.trim()) return 'Enter your full name.';
+    const d = S.phone.replace(/\D/g,'').replace(/^233/, '0');
+    if (!/^0?[235]\d{8}$/.test(d)) return 'Enter a valid Ghana phone number, e.g. 024 000 0000.';
+    if (S.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email)) return 'That email address does not look right.';
+    if (!(S.deliveryAddress || '').trim() && !S.deliveryPin) return 'Add the delivery location.';
+  }
+  if (step === 4){
+    if (!CFG || !CFG.momoNumber) return "We couldn't load our payment details. Please refresh the page.";
+    if (!S.orderNo) return 'We are still getting your order number. Please wait a moment and try again.';
+    const bank = S.payMethod === 'bank' && CFG.bank;
+    if (!/^[A-Za-z0-9.\-\/]{4,40}$/.test((S.momoTxn || '').replace(/\s/g,''))) return bank ? 'Enter the transaction reference from your bank transfer.' : 'Enter the MoMo Transaction ID from your payment message.';
+    if (!(S.momoSender || '').trim()) return 'Enter the name on the account you paid from.';
+  }
+  return '';
+}
+$('#nextBtn').onclick = async () => {
+  const problem = validate();
+  if (problem){ showErr(problem); return; }
+  if (step < 4){ step++; render(); return; }
+  await pay();
+};
+$('#backLink').addEventListener('click', e => { if (step > 0){ e.preventDefault(); collect(); step--; render(); } });
+
+/* ---------------- server calls ---------------- */
+async function api(body){
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error || 'Something went wrong. Please try again.');
+  return out.data;
+}
+function orderPayload(){
+  const o = { ...S }; delete o.step; delete o.namesText;
+  o.names = names();
+  if (o.logoChoice !== 'find') o.logoBothSides = false;
+  if (o.logoChoice === 'find' && o.logoBothSides){ o.extraType = 'none'; o.extraText = ''; }
+  if (!o.logoBothSides){ o.logoSecond = 'same'; o.institution2 = ''; }
+  return o;
+}
+async function loadQuote(){
+  try {
+    if (!CFG) { CFG = await api({ action:'config' }); if (CFG.group) G = CFG.group; if (step === 4) { const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); } }
+    quote = await api({ action:'groupQuote', order: { patternId: P.id, mode: S.mode, qty: qty(), hold: true, orderNo: S.orderNo || '' } });
+    if (quote.orderNo && quote.orderNo !== S.orderNo){ S.orderNo = quote.orderNo; save(); }
+    showQuote();
+  } catch(e){ const el = $('#readyDate'); if (el) el.textContent = daysText(qty()) + ' after we confirm payment'; }
+}
+function showQuote(){
+  const el = $('#readyDate'); if (el) el.textContent = quote.readyDate + (quote.tbc ? ' (we confirm the exact date)' : '');
+  document.querySelectorAll('#orderNo, .ono-inline').forEach(x => x.textContent = S.orderNo || '');
+  if (Math.abs(quote.total - total()) > 0.01){ $('#barTotal').textContent = money(quote.total); document.querySelectorAll('.amt').forEach(x => x.textContent = money(quote.total)); }
+}
+async function pay(){
+  const btn = $('#nextBtn');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const d = await api({ action:'groupSubmit', order: orderPayload(), payment: { txn: (S.momoTxn || '').replace(/\s/g,''), sender: S.momoSender, method: (S.payMethod === 'bank' && CFG && CFG.bank) ? 'bank' : 'momo' } });
+    try { localStorage.removeItem(STATE_KEY); } catch(e){}
+    $('#paybar').hidden = true;
+    document.querySelector('.steps').hidden = true;
+    $('#app').innerHTML = `<div class="done">
+      <div class="done-ico">✓</div>
+      <h1>Thank you${d.firstName ? ', ' + esc(d.firstName) : ''}!</h1>
+      <p>We've received group order <b>${esc(d.orderNo)}</b> for <b>${d.qty} sashes</b> and your payment of <b>${money(d.amount)}</b>.</p>
+      <div class="card"><p style="margin:0">We're checking your payment now. As soon as it's confirmed, we'll text your <b>receipt and ready date</b> to ${esc(S.phone)}. Keep your order number <b>${esc(d.orderNo)}</b> for any questions.</p></div>
+      <a class="btn-gold" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello Sash Afrique, I just paid for a group order online. Order number: ' + d.orderNo + ', payment reference: ' + (S.momoTxn || ''))}" target="_blank" rel="noopener">Questions? WhatsApp us</a>
+      <a class="btn-ghost" href="index.html">Back to the patterns</a></div>`;
+    window.scrollTo({ top:0 });
+  } catch(e){
+    showErr(e.message);
+    btn.disabled = false; btn.textContent = 'Submit payment';
+  }
+}
+</script>
+</body>
+</html>

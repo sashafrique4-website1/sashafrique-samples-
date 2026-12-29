@@ -92,6 +92,7 @@ function render(r) {
       <dt>Paid on</dt><dd>${esc(r.paidOn)}</dd>
       <dt>Paid by</dt><dd>${esc(r.payMethod)}${r.payRef ? ' · ref ' + esc(r.payRef) : ''}</dd>
       ${r.express ? `<dt>Service</dt><dd>Express</dd>` : ''}
+      ${r.group ? `<dt>Sashes</dt><dd>${esc(r.qty)}${r.discountPct ? ' · ' + esc(r.discountPct) + '% group discount' : ''}</dd>` : ''}
     </dl>
 
     <footer class="foot">

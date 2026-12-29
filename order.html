@@ -163,7 +163,8 @@ function viewSash(){
       <span class="dot"></span><span class="c-main"><b>Express</b><small>Ready in 2 working days. Adds ${EXPRESS_PCT}%.</small></span><span class="c-price">${money(basePrice() * (1 + EXPRESS_PCT/100))}</span>
     </button>
   </div>
-  <p class="fine">Working days exclude weekends and public holidays. Your payment confirms your order.</p>`;
+  <p class="fine">Working days exclude weekends and public holidays. Your payment confirms your order.</p>
+  <p class="fine">Ordering for 2 or more people? <a class="link" style="font-size:12.5px;padding:0" href="group.html?id=${encodeURIComponent(P.id)}&m=${S.mode}">Use a group order</a>: one list of names, one payment.</p>`;
 }
 
 function field(id, label, value, opts = {}){

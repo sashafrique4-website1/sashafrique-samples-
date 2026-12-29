@@ -136,6 +136,7 @@
 
     <div class="actions">
       <a class="btn-cta gold" id="orderWebsiteBtn" href="${buildOrderUrl()}">Order this sash</a>
+      <a class="btn-cta" id="orderGroupBtn" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.35)" href="${buildOrderUrl().replace('order.html', 'group.html')}">Order for a class or group</a>
       <a class="wa-link" id="orderWaBtn" href="${buildWaUrl()}" target="_blank" rel="noopener">Have a question? <u>Chat with us on WhatsApp</u></a>
     </div>
   `;
@@ -151,6 +152,7 @@
       pill.classList.add('selected');
       document.getElementById('orderWaBtn').href = buildWaUrl();
       document.getElementById('orderWebsiteBtn').href = buildOrderUrl();
+      document.getElementById('orderGroupBtn').href = buildOrderUrl().replace('order.html', 'group.html');
     });
   }
 
