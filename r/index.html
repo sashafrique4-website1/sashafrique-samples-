@@ -11,54 +11,48 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{ --gold:#FAB202; --ink:#0d0d0d; --muted:#6b6b6b; --line:#e7e2d6; --serif:'Playfair Display', Georgia, serif; --sans:'Inter', system-ui, -apple-system, sans-serif; }
+  :root{ --gold:#FAB202; --bg:#0a0a0a; --card:#141414; --line:#2a2a2a; --text:#ffffff; --muted:#b8b8b8; --serif:'Playfair Display', Georgia, serif; --sans:'Inter', system-ui, -apple-system, sans-serif; }
   *{ box-sizing:border-box; }
-  html,body{ margin:0; background:#0a0a0a; color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  html,body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
   .wrap{ max-width:480px; margin:0 auto; padding:20px 14px calc(28px + env(safe-area-inset-bottom)); }
-  .paper{ background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.45); }
-  .head{ background:#000; color:#fff; padding:22px 22px 18px; text-align:center; border-bottom:4px solid var(--gold); }
-  .head img{ height:62px; display:block; margin:0 auto 10px; }
+  .paper{ background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .head{ background:#000; padding:22px 22px 16px; text-align:center; border-bottom:3px solid var(--gold); }
+  .head img{ height:62px; display:block; margin:0 auto 8px; }
   .head .tag{ font-family:var(--serif); font-style:italic; font-size:13.5px; color:var(--gold); }
   .title{ display:flex; justify-content:space-between; align-items:center; padding:20px 22px 4px; }
-  .title h1{ font-family:var(--serif); font-size:26px; margin:0; font-weight:700; }
-  .stamp{ border:2.5px solid #0d0d0d; color:#0d0d0d; font-weight:700; letter-spacing:.18em; font-size:13px; padding:5px 10px 5px 12px; border-radius:6px; transform:rotate(-4deg); }
-  .stamp.refunded{ border-color:#9b1c1c; color:#9b1c1c; }
-  .hello{ padding:2px 22px 14px; color:var(--muted); font-size:14px; line-height:1.5; }
-  .key{ margin:0 22px; border:1.5px solid #0d0d0d; border-radius:14px; overflow:hidden; }
-  .key .row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:13px 16px; }
+  .title h1{ font-family:var(--serif); font-size:26px; margin:0; font-weight:700; color:#fff; }
+  .stamp{ border:2.5px solid var(--gold); color:var(--gold); font-weight:700; letter-spacing:.18em; font-size:13px; padding:5px 10px 5px 12px; border-radius:6px; transform:rotate(-4deg); }
+  .stamp.refunded{ border-color:#ff6b6b; color:#ff6b6b; }
+  .hello{ padding:2px 22px 16px; color:var(--muted); font-size:14.5px; line-height:1.5; margin:0; }
+  .key{ margin:0 22px; border:1.5px solid var(--line); border-radius:14px; overflow:hidden; }
+  .key .row{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; }
   .key .row + .row{ border-top:1px solid var(--line); }
   .key .lbl{ font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; }
-  .key .val{ font-weight:800; font-size:19px; text-align:right; white-space:nowrap; }
-  .key .amount{ background:#0d0d0d; color:#fff; }
-  .key .amount .lbl{ color:#bdbdbd; }
-  .key .amount .val{ color:var(--gold); font-size:24px; }
-  .note{ padding:8px 22px 0; font-size:12.5px; color:var(--muted); line-height:1.5; }
-  h2{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:22px 22px 8px; font-weight:700; }
-  dl{ margin:0 22px; display:grid; grid-template-columns:auto 1fr; gap:9px 14px; font-size:14.5px; }
+  .key .val{ font-weight:800; font-size:19px; text-align:right; white-space:nowrap; color:#fff; }
+  .key .amount{ background:var(--gold); }
+  .key .amount .lbl{ color:#000; }
+  .key .amount .val{ color:#000; font-size:24px; }
+  dl{ margin:18px 22px 0; display:grid; grid-template-columns:auto 1fr; gap:10px 14px; font-size:14.5px; }
   dt{ color:var(--muted); }
-  dd{ margin:0; text-align:right; font-weight:500; overflow-wrap:anywhere; }
-  .lines{ margin:0 22px; font-size:14.5px; }
-  .lines .ln{ display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--line); }
-  .lines .ln.total{ border-bottom:0; border-top:2px solid #0d0d0d; margin-top:4px; padding-top:12px; font-weight:800; font-size:17px; }
-  .foot{ margin-top:22px; padding:18px 22px 22px; background:#faf7ef; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); line-height:1.6; text-align:center; }
-  .foot b{ color:var(--ink); }
-  .foot .motto{ font-family:var(--serif); font-style:italic; color:var(--ink); font-size:14px; margin-bottom:6px; }
+  dd{ margin:0; text-align:right; font-weight:500; color:#fff; overflow-wrap:anywhere; }
+  .foot{ margin-top:22px; padding:16px 22px 20px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); line-height:1.7; text-align:center; }
+  .foot a{ color:var(--muted); text-decoration:none; }
+  .foot .motto{ font-family:var(--serif); font-style:italic; color:var(--gold); font-size:14px; margin-bottom:4px; }
   .actions{ display:grid; gap:10px; margin-top:16px; }
   .btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:50px; border-radius:12px; font:600 15.5px var(--sans); text-decoration:none; cursor:pointer; border:0; }
-  .btn.gold{ background:var(--gold); color:#0d0d0d; }
+  .btn.gold{ background:var(--gold); color:#000; }
   .btn.ghost{ background:transparent; color:#fff; border:1.5px solid #3a3a3a; }
-  .msg{ background:#fff; border-radius:18px; padding:28px 22px; text-align:center; }
+  .msg{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px 22px; text-align:center; }
   .msg h1{ font-family:var(--serif); font-size:24px; margin:0 0 8px; }
   .msg p{ color:var(--muted); line-height:1.55; margin:0 0 18px; }
   .skel{ height:420px; border-radius:18px; background:linear-gradient(90deg,#161616 25%,#202020 50%,#161616 75%); background-size:200% 100%; animation:sh 1.2s infinite; }
   @keyframes sh{ to{ background-position:-200% 0; } }
   @media print{
-    html,body{ background:#fff; }
-    .wrap{ max-width:none; padding:0; }
-    .paper{ box-shadow:none; border-radius:0; }
+    @page{ margin:0; }
+    html,body{ background:var(--bg); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .wrap{ max-width:480px; padding:14mm 0; }
+    html,body{ min-height:100%; }
     .actions{ display:none; }
-    .head, .key .amount{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .foot{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
 </style>
 </head>
@@ -83,39 +77,25 @@ function render(r) {
   <article class="paper">
     <header class="head"><img src="../logo.png" alt="Sash Afrique Ltd"><div class="tag">Celebrating and Empowering Achievers</div></header>
     <div class="title"><h1>Receipt</h1><span class="stamp${r.refunded ? ' refunded' : ''}">${r.refunded ? 'REFUNDED' : 'PAID'}</span></div>
-    <p class="hello">Thank you, ${esc(first)}. Your payment is confirmed and your sash is in our queue.</p>
+    <p class="hello">Thank you, ${esc(first)}. Your payment is confirmed.</p>
 
     <section class="key">
       <div class="row"><span class="lbl">Order number</span><span class="val">${esc(r.orderNo)}</span></div>
       <div class="row amount"><span class="lbl">Amount paid</span><span class="val">${ghs(r.total)}</span></div>
       <div class="row"><span class="lbl">Expected ready date</span><span class="val">${esc(r.readyDate)}</span></div>
     </section>
-    <p class="note">The ready date counts working days only (no weekends or public holidays). We will text you when your sash is ready and send it to you.</p>
 
-    <h2>Your sash</h2>
     <dl>
-      <dt>Pattern</dt><dd>${esc(r.pattern)}${r.tier ? ' · ' + esc(r.tier) : ''}</dd>
-      <dt>Inscription</dt><dd>${esc(r.mode)}</dd>
-      ${r.nameOnSash ? `<dt>Name on sash</dt><dd>${esc(r.nameOnSash)}</dd>` : ''}
-      <dt>Service</dt><dd>${r.express ? 'Express' : 'Standard'}</dd>
-    </dl>
-
-    <h2>Payment</h2>
-    <div class="lines">
-      <div class="ln"><span>Sash</span><span>${ghs(r.sashPrice)}</span></div>
-      ${r.express ? `<div class="ln"><span>Express service</span><span>${ghs(r.expressFee)}</span></div>` : ''}
-      <div class="ln total"><span>Total paid</span><span>${ghs(r.total)}</span></div>
-    </div>
-    <dl style="margin-top:12px">
       <dt>Billed to</dt><dd>${esc(r.achiever)}</dd>
       <dt>Paid on</dt><dd>${esc(r.paidOn)}</dd>
       <dt>Paid by</dt><dd>${esc(r.payMethod)}${r.payRef ? ' · ref ' + esc(r.payRef) : ''}</dd>
+      ${r.express ? `<dt>Service</dt><dd>Express</dd>` : ''}
     </dl>
 
     <footer class="foot">
       <div class="motto">Let the sash tell the story.</div>
-      <b>Sash Afrique Ltd</b> · DN106 Agenda St, <span style="white-space:nowrap">GW-0968-4696</span>, Accra, Ghana<br>
-      +233 24 011 0854 · sashafrique4@gmail.com · www.sashafrique.com
+      <a href="tel:+233240110854">+233 24 011 0854</a> · <a href="mailto:sashafrique4@gmail.com">sashafrique4@gmail.com</a><br>
+      <a href="https://www.sashafrique.com">www.sashafrique.com</a>
     </footer>
   </article>
   <div class="actions">
