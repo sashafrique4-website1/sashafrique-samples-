@@ -95,12 +95,20 @@
     <div class="content">
       <div class="eyebrow">Graduation Collection</div>
       <h1 class="pattern-name">${pattern.name}</h1>
-      <p class="story">${pattern.story}</p>
       ${storyId ? `
       <button type="button" class="story-card" id="storyBtn" aria-label="Watch the story of the ${pattern.name} pattern">
-        <span class="story-thumb"><img src="stories/${storyId}.jpg" alt="" loading="lazy"><span class="story-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></span>
-        <span class="story-text"><b>Watch the story</b><span>What this pattern means · 45 sec</span></span>
+        <span class="story-thumb">
+          <video src="stories/${storyId}-preview.mp4" poster="stories/${storyId}.jpg" muted autoplay loop playsinline preload="auto" aria-hidden="true"></video>
+          <span class="story-play"><span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></span>
+        </span>
+        <span class="story-text">
+          <span class="story-eyebrow">Before you choose</span>
+          <b>Watch the story behind ${pattern.name.replace(/^Premium /, '')}</b>
+          <span>What this pattern means, and who it is for. 45 seconds.</span>
+          <span class="story-go"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Play the story</span>
+        </span>
       </button>` : ''}
+      <p class="story">${pattern.story}</p>
       ${priceOptions.length ? `<button type="button" class="price-badge detail" id="priceBadgeDetail">From ₵${Math.min(...priceOptions.map(o=>o.price))}</button>` : ''}
     </div>
 

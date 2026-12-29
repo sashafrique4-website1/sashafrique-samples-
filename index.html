@@ -194,6 +194,7 @@ window.PROMO = {
         <img src="${imgs[0]}" alt="${p.name} kente pattern" loading="lazy" draggable="false">
         <div class="watermark"></div>
         <div class="watermark-text">SASH AFRIQUE · SASH AFRIQUE</div>
+        ${/^(premium-)?(sernam|kwame-nkrumah|malcolm-x|yaa-asantewaa|thomas-sankara|azumah-nelson)$/.test(p.id) ? `<div class="story-badge"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Story</div>` : ''}
         ${rows ? `
           <div class="price-tag">
             ${rows.map(r => `
