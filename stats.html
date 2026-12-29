@@ -51,6 +51,45 @@
   .tip{ position:absolute; pointer-events:none; background:#fff; color:#000; padding:7px 10px; border-radius:8px; font-size:12.5px; line-height:1.4; white-space:nowrap; transform:translate(-50%, -110%); display:none; box-shadow:0 6px 20px rgba(0,0,0,.4); }
   .mix{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
   .empty{ color:var(--soft); text-align:center; padding:30px 10px; font-size:14px; }
+  .toolbar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 16px; }
+  .toolbar select{ background:var(--panel); color:#fff; border:1.5px solid var(--hairline); border-radius:10px; padding:9px 10px; font:600 13.5px var(--sans); min-height:42px; }
+  .toolbar .sp{ flex:1; }
+  .dl{ background:transparent; color:#fff; border:1.5px solid #3a3a3a; border-radius:10px; padding:9px 12px; font:600 13.5px var(--sans); cursor:pointer; min-height:42px; }
+  .dl.gold{ background:var(--gold); color:#000; border-color:var(--gold); }
+  .chg{ font-size:12px; font-weight:700; margin-left:4px; }
+  .chg.up{ color:#7ee2a8; } .chg.down{ color:#ff9b9b; } .chg.flat{ color:var(--soft); }
+  .todo{ display:grid; gap:10px; }
+  .todo .it{ background:#161616; border:1px solid var(--hairline); border-left:4px solid #555; border-radius:12px; padding:12px 14px; }
+  .todo .it.high{ border-left-color:#ff8a8a; } .todo .it.med{ border-left-color:var(--gold); } .todo .it.low{ border-left-color:#7ee2a8; }
+  .todo .top{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:4px; }
+  .pri{ font-size:11px; font-weight:800; letter-spacing:.08em; padding:2px 8px; border-radius:999px; background:#2a2a2a; }
+  .high .pri{ background:#4a1c1c; color:#ffb3b3; } .med .pri{ background:#3d3008; color:var(--gold); } .low .pri{ background:#163322; color:#9fe8bd; }
+  .area{ font-size:12px; color:var(--soft); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+  .todo .saw{ font-size:14px; color:#eee; line-height:1.5; margin:2px 0 6px; }
+  .todo .do{ font-size:14px; line-height:1.5; color:#fff; } .todo .do b{ color:var(--gold); }
+  details.panel{ padding:0; }
+  details.panel > summary{ list-style:none; cursor:pointer; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:52px; }
+  details.panel > summary::-webkit-details-marker{ display:none; }
+  details.panel > summary .t{ font-weight:700; font-size:15px; }
+  details.panel > summary .k{ color:var(--soft); font-size:13px; text-align:right; }
+  details.panel > summary::after{ content:'+'; color:var(--gold); font-size:22px; font-weight:400; margin-left:6px; }
+  details.panel[open] > summary::after{ content:'–'; }
+  details.panel > .body{ padding:0 16px 16px; }
+  .fnote{ color:var(--soft); font-size:12.5px; margin:-6px 0 12px; }
+  @media print{
+    html,body{ background:#fff !important; color:#000 !important; }
+    .topbar, .toolbar, .tip{ display:none !important; }
+    .wrap{ max-width:none; padding:0; }
+    .panel, .kpi, .todo .it, .insights{ background:#fff !important; border-color:#ccc !important; }
+    .kpi, .todo .it, .bar, tr, .chart{ break-inside:avoid; }
+    details.panel > summary{ break-after:avoid; }
+    .kpi .v, .bar .val, .bar .name, td, h1, h2, .todo .saw, .todo .do, details.panel > summary .t{ color:#000 !important; }
+    .kpi .l, .kpi .h, .panel .note, th, .bar .val small, .sub, .fnote, details.panel > summary .k, .area{ color:#555 !important; }
+    .bar .track{ background:#eee !important; } .bar .fill{ background:#c98f00 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    details.panel > summary::after{ content:'' !important; }
+    .chart path[fill]{ fill:rgba(201,143,0,.12); } .chart path[stroke]{ stroke:#c98f00; }
+    @page{ margin:12mm; }
+  }
   .login{ max-width:380px; margin:60px auto; padding:0 18px; }
   .bt{ min-height:48px; border-radius:999px; border:0; font:700 15px var(--sans); cursor:pointer; }
   .bt.ok{ background:var(--gold); color:#000; }
@@ -71,7 +110,7 @@ const dur = s => !s ? '–' : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${Strin
 const PAGE = { gallery:'Patterns gallery', pattern:'Pattern page', order:'Order page', group:'Group order page', receipt:'Receipt', other:'Other' };
 const SRC = { instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', whatsapp:'WhatsApp', google:'Google', linkedin:'LinkedIn', youtube:'YouTube', x:'X (Twitter)', sashafrique:'sashafrique.com', other:'Other websites', direct:'Direct / unknown' };
 const DEV = { mobile:'Phone', tablet:'Tablet', desktop:'Computer' };
-let days = 30, D = null;
+let Q = { period: 'd30', src: '', dev: '' }, D = null;
 const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
 
 async function api(body){
@@ -91,8 +130,11 @@ function showLogin(msg){
 }
 async function load(){
   $('#logout').hidden = false;
-  $('#root').innerHTML = `<div class="wrap"><p class="fine">Loading the stats…</p></div>`;
-  try { D = await api({ action:'adminStats', days }); render(); }
+  if (!D) $('#root').innerHTML = `<div class="wrap"><p class="fine">Loading the stats…</p></div>`;
+  else document.querySelectorAll('.toolbar select').forEach(x => x.disabled = true);
+  const body = { action:'adminStats', src: Q.src, dev: Q.dev };
+  if (/^d\d+$/.test(Q.period)) body.days = Number(Q.period.slice(1)); else body.month = Q.period;
+  try { D = await api(body); render(); }
   catch(e){ if (token()) $('#root').innerHTML = `<div class="wrap"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
 }
 $('#logout').onclick = () => { sessionStorage.removeItem(TOKEN_KEY); showLogin(); };
@@ -155,85 +197,187 @@ function bindLine(id, daily){
   hit.addEventListener('mouseleave', hide); hit.addEventListener('touchend', () => setTimeout(hide, 1800));
 }
 
-/* ---------- plain-language highlights ---------- */
-function insights(){
-  const out = [], k = D.kpis;
-  if (!k.sessions) return out;
-  out.push(`${num(k.visitors)} people visited in the last ${D.days} days. ${num(k.submitted)} of their visits ended with a payment submitted (${pct(k.submitted, k.sessions)}).`);
-  const f = D.funnelSingle; let w = 0, wi = -1;
-  for (let i = 1; i < f.length - 1; i++){ const lost = f[i - 1].n - f[i].n; if (lost > w){ w = lost; wi = i; } }
-  if (wi > 0) out.push(`Biggest drop-off: between “${f[wi - 1].label}” and “${f[wi].label}”. ${num(w)} visits stopped there.`);
-  const ts = [...D.timeSingle].filter(x => x.samples).sort((a, b) => b.seconds - a.seconds)[0];
-  if (ts) out.push(`On the order page, people spend longest on “${ts.label}” (about ${dur(ts.seconds)}).`);
-  const src = D.sources.filter(s => s.name !== 'direct')[0];
-  if (src) out.push(`Most visits that we can trace come from ${SRC[src.name] || src.name} (${num(src.sessions)}), and ${num(src.submitted)} of those submitted a payment.`);
-  const seen = D.patterns.filter(p => p.views >= 5 && !p.paid).sort((a, b) => b.views - a.views)[0];
-  if (seen) out.push(`“${seen.name}” was opened ${num(seen.views)} times but has no paid order in this period.`);
-  if (k.waTaps) out.push(`${num(k.waTaps)} taps went to WhatsApp, mostly from the ${(PAGE[(D.whatsapp[0] || {}).page] || 'site').toLowerCase()}. These are people with questions the page didn't answer.`);
-  return out;
+
+/* ---------- comparing with the period before ---------- */
+function change(cur, prev, money_){
+  if (!prev && !cur) return '';
+  if (!prev) return `<span class="chg up">new</span>`;
+  const c = Math.round((cur - prev) / prev * 100);
+  if (Math.abs(c) < 3) return `<span class="chg flat">±0%</span>`;
+  return `<span class="chg ${c > 0 ? 'up' : 'down'}">${c > 0 ? '▲' : '▼'} ${Math.abs(c)}%</span>`;
+}
+function rate(a, b){ return b ? a / b : 0; }
+
+/* ---------- what to work on: rules over the numbers ----------
+   Each finding says what we saw and one concrete thing to do. Needs enough visits to be fair. */
+const STEP_FIX = {
+  'Opened a pattern': 'Most people look at the patterns but never open one. Put the best sellers first in the gallery and use real photos of achievers wearing them.',
+  'Started an order': 'People open patterns but don\'t start an order. Make "Order this sash" stand out and show the price and ready time right beside it. Add one line on what makes the pattern special.',
+  'Added the wording': 'The wording step (name, course, logo, extra) loses people. Show an example sash, keep only the name required, and move the extras behind a "Add more" button.',
+  'Added delivery': 'The delivery step loses people. Ask only for name, phone and area, and say clearly that delivery is paid when the sash is ready.',
+  'Reached payment': 'People fill everything in but leave at payment. Make the MoMo steps simpler, say "pay now, get your receipt by SMS", and show a real receipt and reviews there.',
+  'Submitted payment': 'People reach the payment screen but don\'t submit. Check they understand where to find the MoMo Transaction ID; add a picture of the MoMo SMS showing it.',
+  'Payment confirmed': 'Submitted payments are not all being confirmed. Finance should check the payments list at least 3 times a day, and look at why payments are rejected.'
+};
+function recommendations(){
+  const out = [], k = D.kpis, P = D.previous ? D.previous.kpis : null;
+  const add = (pri, area, saw, todo) => out.push({ pri, area, saw, todo });
+  if (k.sessions < 30){
+    add('high', 'Traffic', `Only ${num(k.sessions)} visits in this period, too few to judge the pages fairly.`, `Get more people to the site first: share the link in every post and status, with <b>?src=ig</b>, <b>?src=tiktok</b> or <b>?src=wa</b> at the end so we can see what works.`);
+    return out;
+  }
+  // biggest drop in the single-order journey (skip the first "visited" step: browsing only is normal)
+  const f = D.funnelSingle; let worst = null;
+  for (let i = 2; i < f.length; i++){ const lost = f[i - 1].n - f[i].n, r = rate(lost, f[i - 1].n); if (f[i - 1].n >= 10 && (!worst || lost > worst.lost)) worst = { i, lost, r }; }
+  if (worst && worst.r > .3) add(worst.r > .5 ? 'high' : 'med', 'Order page', `${num(worst.lost)} of ${num(f[worst.i - 1].n)} visits (${Math.round(worst.r * 100)}%) stopped between “${f[worst.i - 1].label}” and “${f[worst.i].label}”. This is the biggest leak.`, STEP_FIX[f[worst.i].label] || 'Look at this step on a phone and remove anything that is not needed.');
+  // a slow step
+  const slow = D.timeSingle.filter(s => s.samples >= 10 && s.seconds > (s.label === 'Review & pay' ? 240 : 120)).sort((a, b) => b.seconds - a.seconds)[0];
+  if (slow) add('med', 'Order page', `People spend about ${dur(slow.seconds)} on “${slow.label}”. That is long for one step.`, slow.label === 'Review & pay' ? 'They may be leaving to send the MoMo and coming back. Make the steps on that screen numbered and short, and keep their order saved if they leave.' : `Watch a few people fill “${slow.label}” on their phone and note where they hesitate. Cut or explain that field.`);
+  // WhatsApp questions per page
+  const wq = D.whatsapp.filter(w => w.views >= 30).map(w => ({ ...w, r: rate(w.taps, w.views) })).sort((a, b) => b.r - a.r)[0];
+  if (wq && wq.r > .04) add(wq.r > .08 ? 'high' : 'med', 'Questions', `${num(wq.taps)} WhatsApp taps from the ${(PAGE[wq.page] || wq.page).toLowerCase()} (${Math.round(wq.r * 100)} in every 100 views). The page is leaving questions unanswered.`, `Ask Achiever Support for the 3 questions they get most from these chats, and answer them on the ${(PAGE[wq.page] || wq.page).toLowerCase()} (for example delivery time, woven vs embroidery, price).`);
+  // sources: best and weakest
+  const avg = rate(k.submitted, k.sessions);
+  const srcs = D.sources.filter(s => s.sessions >= 25 && s.name !== 'direct').map(s => ({ ...s, r: rate(s.submitted, s.sessions) }));
+  const best = [...srcs].sort((a, b) => b.r - a.r)[0], weak = [...srcs].sort((a, b) => a.r - b.r)[0];
+  if (best && best.r > avg * 1.3 && best.submitted >= 2) add('low', 'Marketing', `Visitors from ${SRC[best.name]} pay most often: ${Math.round(best.r * 100)}% of their visits end in a payment, against ${Math.round(avg * 100)}% overall.`, `Put more effort into ${SRC[best.name]}: post there more often and consider boosting the posts that bring these visitors.`);
+  if (weak && weak !== best && weak.r < avg * .5) add('med', 'Marketing', `${SRC[weak.name]} sends many visitors (${num(weak.sessions)}) but few pay (${num(weak.submitted)}).`, weak.name === 'google' ? 'Check which searches bring people here (Google Search Console) and make sure the page they land on answers that search: price, ready time and how to order.' : `Check that ${SRC[weak.name]} posts match the page they land on: same pattern, same price. Link straight to the pattern, not the gallery.`);
+  // patterns looked at but not bought, and the star
+  const cold = D.patterns.filter(p => p.views >= 20 && !p.paid).sort((a, b) => b.views - a.views)[0];
+  if (cold) add('med', 'Patterns', `“${cold.name}” was opened ${num(cold.views)} times with no paid order.`, `Check its photos and price against similar patterns, and add a real achiever photo. If nothing changes in a month, move it lower in the gallery.`);
+  const star = D.patterns.filter(p => p.paid >= 3).sort((a, b) => rate(b.paid, b.views) - rate(a.paid, a.views))[0];
+  if (star) add('low', 'Patterns', `“${star.name}” turns views into orders best (${pct(star.paid, star.views)} of people who open it pay).`, `Feature it first in the gallery and in ads, and use it in the next celebration video.`);
+  // phone vs computer
+  const ph = D.devices.find(d => d.name === 'mobile'), pc = D.devices.find(d => d.name === 'desktop');
+  if (ph && pc && ph.sessions >= 50 && pc.sessions >= 15 && rate(ph.submitted, ph.sessions) < rate(pc.submitted, pc.sessions) * .6) add('high', 'Phones', `${pct(ph.sessions, k.sessions)} of visits are on phones, but phone visitors pay much less often than computer visitors.`, 'Go through the whole order on a small phone and fix anything hard to tap or read. Phones are where almost all your customers are.');
+  // group orders
+  const g = D.funnelGroup, gs = g[2] ? g[2].n : 0, gp = g[g.length - 2] ? g[g.length - 2].n : 0;
+  if (gs >= 5 && rate(gp, gs) < .3) add('med', 'Group orders', `${num(gs)} group orders were started but only ${num(gp)} submitted a payment.`, 'Class reps may be waiting to collect money. Add "Save and finish later" with a link sent by SMS, and follow up with them on WhatsApp.');
+  // trends vs period before
+  if (P && P.sessions >= 30){
+    const vc = rate(k.visitors - P.visitors, P.visitors);
+    if (vc < -.2) add('high', 'Traffic', `Visitors are down ${Math.round(-vc * 100)}% on the period before (${num(P.visitors)} → ${num(k.visitors)}).`, 'Check what changed: fewer posts, an ad that stopped, or no link in bio. Restart what was working.');
+    const cp = rate(P.submitted, P.sessions), cc = rate(k.submitted, k.sessions);
+    if (cp && cc < cp * .7) add('high', 'Sales', `Fewer visits end in a payment: ${Math.round(cc * 100)}% now against ${Math.round(cp * 100)}% before.`, 'Look at what changed on the site or in prices in this period, and test the order page yourself on a phone.');
+    if (vc > .2) add('low', 'Traffic', `Visitors are up ${Math.round(vc * 100)}% on the period before.`, 'Note what you posted or ran in this period so you can repeat it.');
+  }
+  if (k.submitted && k.paidOrders < k.submitted * .8 && D.ordersFiltered) add('med', 'Finance', `${num(k.submitted)} payments were submitted but ${num(k.paidOrders)} were confirmed.`, STEP_FIX['Payment confirmed']);
+  const order = { high: 0, med: 1, low: 2 };
+  return out.sort((a, b) => order[a.pri] - order[b.pri]).slice(0, 6);
 }
 
+/* ---------- downloads ---------- */
+function csv(){
+  const rows = [], k = D.kpis, P = D.previous ? D.previous.kpis : {};
+  const r = (...a) => rows.push(a);
+  r('Sash Afrique website stats', D.label, `${D.from} to ${D.to}`, 'Source: ' + (SRC[Q.src] || 'all'), 'Device: ' + (DEV[Q.dev] || 'all'));
+  r(); r('Headline', 'This period', 'Period before');
+  [['Visitors','visitors'],['Visits','sessions'],['Payments submitted','submitted'],['Paid orders','paidOrders'],['Sashes sold','sashes'],['Revenue (GHS)','revenue'],['WhatsApp taps','waTaps']].forEach(([l, key]) => r(l, k[key], P[key] ?? ''));
+  r(); r('What to work on', 'Priority', 'What we saw', 'What to do');
+  recommendations().forEach(x => r(x.area, x.pri === 'med' ? 'medium' : x.pri, x.saw, x.todo.replace(/<[^>]+>/g, '')));
+  r(); r('Day', 'Visitors', 'Visits', 'Payments submitted'); D.daily.forEach(d => r(d.day, d.visitors, d.sessions, d.submitted));
+  r(); r('Single order step', 'Visits'); D.funnelSingle.forEach(x => r(x.label, x.n));
+  r(); r('Group order step', 'Visits'); D.funnelGroup.slice(2).forEach(x => r(x.label, x.n));
+  r(); r('Single order step', 'Typical seconds', 'Visits measured'); D.timeSingle.forEach(x => r(x.label, x.seconds, x.samples));
+  r(); r('Group order step', 'Typical seconds', 'Visits measured'); D.timeGroup.forEach(x => r(x.label, x.seconds, x.samples));
+  r(); r('Page', 'Typical seconds', 'Views', 'WhatsApp taps'); D.timePages.forEach(x => r(PAGE[x.page] || x.page, x.seconds, D.viewsByPage[x.page] || 0, (D.whatsapp.find(w => w.page === x.page) || {}).taps || 0));
+  r(); r('Pattern', 'Opened', 'Started', 'Submitted', 'Paid', 'Sashes', 'Revenue (GHS)'); D.patterns.forEach(p => r(p.name, p.views, p.started, p.submitted, p.paid, p.sashes, p.revenue));
+  r(); r('Source', 'Visits', 'Paid'); D.sources.forEach(x => r(SRC[x.name] || x.name, x.sessions, x.submitted));
+  r(); r('Device', 'Visits', 'Paid'); D.devices.forEach(x => r(DEV[x.name] || x.name, x.sessions, x.submitted));
+  const text = '\ufeff' + rows.map(a => a.map(v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type:'text/csv;charset=utf-8' }));
+  a.download = `Sash Afrique stats ${D.label.replace(/[^A-Za-z0-9 ]/g, '')}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function pdf(){
+  const closed = [...document.querySelectorAll('details.panel:not([open])')];
+  closed.forEach(d => d.open = true);
+  const t = document.title; document.title = `Sash Afrique stats ${D.label}`;
+  window.print();
+  setTimeout(() => { closed.forEach(d => d.open = false); document.title = t; }, 500);
+}
+
+/* ---------- page ---------- */
+function section(title, key, body, open = false){
+  return `<details class="panel"${open ? ' open' : ''}><summary><span class="t">${title}</span><span class="k">${key}</span></summary><div class="body">${body}</div></details>`;
+}
+function monthName(m){ return new Date(m + '-15T12:00:00Z').toLocaleDateString('en-GB', { month:'long', year:'numeric' }); }
+
 function render(){
-  const k = D.kpis, empty = !k.sessions;
+  const k = D.kpis, P = D.previous ? D.previous.kpis : {}, empty = !k.sessions, recs = recommendations();
+  const fs = D.funnelSingle, wi = (() => { let w = 0, at = ''; for (let i = 2; i < fs.length; i++){ const l = fs[i - 1].n - fs[i].n; if (l > w){ w = l; at = fs[i].label; } } return at; })();
+  const gStarted = D.funnelGroup[2] ? D.funnelGroup[2].n : 0, gPaid = D.funnelGroup[D.funnelGroup.length - 2] ? D.funnelGroup[D.funnelGroup.length - 2].n : 0;
+  const topSrc = D.sources.filter(s => s.name !== 'direct')[0], phone = D.devices.find(d => d.name === 'mobile');
   $('#root').innerHTML = `<div class="wrap">
     <h1>Website stats</h1>
-    <p class="sub">samples.sashafrique.com · visitors are anonymous (no names or numbers) · paid orders come from the Orders tab</p>
-    <div class="filters" role="group" aria-label="Period">${[7, 30, 90, 365].map(d => `<button type="button" data-days="${d}" class="${d === days ? 'on' : ''}">${d === 365 ? '12 months' : 'Last ' + d + ' days'}</button>`).join('')}</div>
+    <p class="sub">${esc(D.label)} · ${esc(D.from)} to ${esc(D.to)} · compared with ${esc(D.previous.from)} to ${esc(D.previous.to)}</p>
+    <div class="toolbar">
+      <select id="fPeriod" aria-label="Period">
+        <optgroup label="Recent">${[['d7','Last 7 days'],['d30','Last 30 days'],['d90','Last 90 days'],['d365','Last 12 months']].map(([v, l]) => `<option value="${v}"${Q.period === v ? ' selected' : ''}>${l}</option>`).join('')}</optgroup>
+        <optgroup label="By month">${(D.months || []).map(m => `<option value="${m}"${Q.period === m ? ' selected' : ''}>${monthName(m)}</option>`).join('')}</optgroup>
+      </select>
+      <select id="fSrc" aria-label="Source"><option value="">All sources</option>${Object.keys(SRC).map(s => `<option value="${s}"${Q.src === s ? ' selected' : ''}>${SRC[s]}</option>`).join('')}</select>
+      <select id="fDev" aria-label="Device"><option value="">All devices</option>${Object.keys(DEV).map(s => `<option value="${s}"${Q.dev === s ? ' selected' : ''}>${DEV[s]}</option>`).join('')}</select>
+      <span class="sp"></span>
+      <button type="button" class="dl gold" id="dlPdf">Download report (PDF)</button>
+      <button type="button" class="dl" id="dlCsv">Spreadsheet (CSV)</button>
+    </div>
+    ${!D.ordersFiltered ? `<p class="fnote">Filtered by ${Q.src ? 'source' : 'device'}: visits, steps and payments submitted follow the filter. Paid orders and revenue show all orders, because Finance confirms them without a source.</p>` : ''}
 
     <div class="kpis">
-      <div class="kpi"><div class="l">Visitors</div><div class="v">${num(k.visitors)}</div><div class="h">${num(k.sessions)} visits</div></div>
-      <div class="kpi"><div class="l">Payments submitted</div><div class="v">${num(k.submitted)}</div><div class="h">${pct(k.submitted, k.sessions)} of visits</div></div>
-      <div class="kpi"><div class="l">Paid orders</div><div class="v">${num(k.paidOrders)}</div><div class="h">confirmed by Finance</div></div>
-      <div class="kpi"><div class="l">Sashes sold</div><div class="v">${num(k.sashes)}</div><div class="h">${num(D.mix.group)} group order${D.mix.group === 1 ? '' : 's'}</div></div>
-      <div class="kpi"><div class="l">Revenue</div><div class="v">${money(k.revenue)}</div><div class="h">${k.paidOrders ? money(k.revenue / k.paidOrders) + ' per order' : 'from the site'}</div></div>
-      <div class="kpi"><div class="l">WhatsApp taps</div><div class="v">${num(k.waTaps)}</div><div class="h">questions from the site</div></div>
+      <div class="kpi"><div class="l">Visitors</div><div class="v">${num(k.visitors)}</div><div class="h">${change(k.visitors, P.visitors)} vs before</div></div>
+      <div class="kpi"><div class="l">Payments submitted</div><div class="v">${num(k.submitted)}</div><div class="h">${pct(k.submitted, k.sessions)} of visits ${change(k.submitted, P.submitted)}</div></div>
+      <div class="kpi"><div class="l">Paid orders</div><div class="v">${num(k.paidOrders)}</div><div class="h">${change(k.paidOrders, P.paidOrders)} vs before</div></div>
+      <div class="kpi"><div class="l">Sashes sold</div><div class="v">${num(k.sashes)}</div><div class="h">${change(k.sashes, P.sashes)} vs before</div></div>
+      <div class="kpi"><div class="l">Revenue</div><div class="v">${money(k.revenue)}</div><div class="h">${change(k.revenue, P.revenue)} vs before</div></div>
+      <div class="kpi"><div class="l">WhatsApp taps</div><div class="v">${num(k.waTaps)}</div><div class="h">${change(k.waTaps, P.waTaps)} vs before</div></div>
     </div>
 
-    ${empty ? `<div class="panel" style="margin-top:14px"><p class="empty">No visits recorded in this period yet. Visits are counted from when backend version 2.9.0 is deployed.</p></div>` : `
-    <div class="insights"><h2>What stands out</h2><ul>${insights().map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`}
+    ${empty ? `<div class="panel" style="margin-top:14px"><p class="empty">No visits recorded for this period and filter yet.</p></div>` : `
+    <section class="panel" style="margin-top:14px"><h2>What to work on</h2><p class="note">Worked out from the numbers below, most important first.</p>
+      <div class="todo">${recs.length ? recs.map(x => `<div class="it ${x.pri}"><div class="top"><span class="pri">${x.pri === 'high' ? 'HIGH' : x.pri === 'med' ? 'MEDIUM' : 'GOOD NEWS'}</span><span class="area">${esc(x.area)}</span></div>
+        <div class="saw">${esc(x.saw)}</div><div class="do"><b>Do this:</b> ${x.todo}</div></div>`).join('') : '<p class="empty">Nothing stands out in this period. Keep going.</p>'}</div></section>`}
 
     <div class="grid" style="margin-top:14px">
-      <section class="panel"><h2>Visitors per day</h2><p class="note">Different people each day. Hover or tap the line for a day's numbers.</p>${lineChart('daily', D.daily)}</section>
+      <section class="panel"><h2>Visitors per day</h2><p class="note">Hover or tap the line for a day's numbers.</p>${lineChart('daily', D.daily)}</section>
     </div>
 
-    <div class="grid two" style="margin-top:14px">
-      <section class="panel"><h2>Single orders: where people stop</h2><p class="note">How many visits reached each step. The red line under a step shows how many stopped there; the biggest drop is in bold.</p>${bars(funnelRows(D.funnelSingle))}</section>
-      <section class="panel"><h2>Group orders: where people stop</h2><p class="note">Starts from people who opened the group order page (2 or more sashes).</p>${bars(funnelRows(D.funnelGroup.slice(2)))}</section>
-    </div>
-
-    <div class="grid two" style="margin-top:14px">
-      <section class="panel"><h2>Time spent on each step</h2><p class="note">Typical (median) time on each step of a single order. A long step may be confusing.</p>
-        ${bars(D.timeSingle.map(s => ({ label: s.label, value: s.seconds, text: dur(s.seconds), sub: s.samples ? num(s.samples) + ' visits' : '' })))}
-        <h2 style="margin-top:18px">Group order steps</h2>
-        ${bars(D.timeGroup.map(s => ({ label: s.label, value: s.seconds, text: dur(s.seconds), sub: s.samples ? num(s.samples) + ' visits' : '' })))}</section>
-      <section class="panel"><h2>Time spent on each page</h2><p class="note">Typical time someone keeps each page open on screen.</p>
-        ${bars(D.timePages.sort((a, b) => b.seconds - a.seconds).map(p => ({ label: PAGE[p.page] || p.page, value: p.seconds, text: dur(p.seconds) })))}
-        <h2 style="margin-top:18px">WhatsApp taps by page</h2>
-        ${bars(D.whatsapp.map(w => ({ label: PAGE[w.page] || w.page, value: w.taps })))}</section>
+    <div class="grid two" style="margin-top:14px;align-items:start">
+      ${section('Single orders: where people stop', wi ? 'Biggest drop: ' + esc(wi) : num(fs[fs.length - 2].n) + ' submitted', `<p class="note">How many visits reached each step. The biggest drop is in bold.</p>${bars(funnelRows(fs))}`)}
+      ${section('Group orders: where people stop', `${num(gStarted)} started · ${num(gPaid)} submitted`, `<p class="note">Starts from people who opened the group order page.</p>${bars(funnelRows(D.funnelGroup.slice(2)))}`)}
+      ${section('Time spent on each step', (() => { const s = [...D.timeSingle].filter(x => x.samples).sort((a, b) => b.seconds - a.seconds)[0]; return s ? 'Longest: ' + esc(s.label) + ' · ' + dur(s.seconds) : '–'; })(),
+        `<p class="note">Typical (median) time on each step. A long step may be confusing.</p>${bars(D.timeSingle.map(s => ({ label: s.label, value: s.seconds, text: dur(s.seconds), sub: s.samples ? num(s.samples) + ' visits' : '' })))}
+         <h2 style="margin-top:18px">Group order steps</h2>${bars(D.timeGroup.map(s => ({ label: s.label, value: s.seconds, text: dur(s.seconds), sub: s.samples ? num(s.samples) + ' visits' : '' })))}`)}
+      ${section('Pages and WhatsApp questions', `${num(k.waTaps)} WhatsApp taps`,
+        `<p class="note">Typical time each page stays open on screen.</p>${bars([...D.timePages].sort((a, b) => b.seconds - a.seconds).map(p => ({ label: PAGE[p.page] || p.page, value: p.seconds, text: dur(p.seconds) })))}
+         <h2 style="margin-top:18px">WhatsApp taps by page</h2>${bars(D.whatsapp.map(w => ({ label: PAGE[w.page] || w.page, value: w.taps, sub: w.views ? pct(w.taps, w.views) + ' of views' : '' })))}`)}
     </div>
 
     <div class="grid" style="margin-top:14px">
-      <section class="panel"><h2>Patterns: looked at vs bought</h2><p class="note">Opened = visits that opened the pattern page. Started = began an order for it. Paid = confirmed by Finance.</p>
-        ${D.patterns.length ? `<div class="tbl"><table><thead><tr><th>Pattern</th><th>Opened</th><th>Started</th><th>Submitted</th><th>Paid</th><th>Sashes</th><th>Revenue</th><th>Opened → paid</th></tr></thead><tbody>
+      ${section('Patterns: looked at vs bought', D.patterns[0] ? 'Most opened: ' + esc(D.patterns[0].name) : '–',
+        D.patterns.length ? `<p class="note">Opened = visits that opened the pattern page. Started = began an order. Paid = confirmed by Finance.</p><div class="tbl"><table><thead><tr><th>Pattern</th><th>Opened</th><th>Started</th><th>Submitted</th><th>Paid</th><th>Sashes</th><th>Revenue</th><th>Opened → paid</th></tr></thead><tbody>
         ${D.patterns.map(p => `<tr><td>${esc(p.name)}</td><td>${num(p.views)}</td><td>${num(p.started)}</td><td>${num(p.submitted)}</td><td>${num(p.paid)}</td><td>${num(p.sashes)}</td><td>${money(p.revenue)}</td><td>${pct(p.paid, p.views)}</td></tr>`).join('')}
-        </tbody></table></div>` : `<p class="empty">Nothing recorded yet for this period.</p>`}</section>
+        </tbody></table></div>` : `<p class="empty">Nothing recorded yet.</p>`)}
     </div>
 
-    <div class="grid two" style="margin-top:14px">
-      <section class="panel"><h2>Where visitors come from</h2><p class="note">The app or site that sent them. WhatsApp links often show as Direct; add <b>?src=wa</b> to links you share there to count them.</p>
-        ${bars(D.sources.map(s => ({ label: SRC[s.name] || s.name, value: s.sessions, sub: num(s.submitted) + ' paid' })))}</section>
-      <section class="panel"><h2>Devices</h2><p class="note">What visitors use to open the site.</p>
-        ${bars(D.devices.map(s => ({ label: DEV[s.name] || s.name, value: s.sessions, sub: pct(s.sessions, k.sessions) })))}
-        <h2 style="margin-top:18px">What paid orders chose</h2>
-        <div class="mix" style="margin-top:8px">
+    <div class="grid two" style="margin-top:14px;align-items:start">
+      ${section('Where visitors come from', topSrc ? 'Top: ' + esc(SRC[topSrc.name]) : '–',
+        `<p class="note">WhatsApp links often show as Direct. Add <b>?src=wa</b> to links you share there.</p>${bars(D.sources.map(s => ({ label: SRC[s.name] || s.name, value: s.sessions, sub: num(s.submitted) + ' paid' })))}`)}
+      ${section('Devices and what was chosen', phone ? pct(phone.sessions, k.sessions) + ' on phones' : '–',
+        `${bars(D.devices.map(s => ({ label: DEV[s.name] || s.name, value: s.sessions, sub: pct(s.sessions, k.sessions) })))}
+         <h2 style="margin-top:18px">What paid orders chose</h2>
+         <div class="mix" style="margin-top:8px">
           <div class="kpi"><div class="l">Embroidery</div><div class="v">${num(D.mix.embroidery)}</div></div>
           <div class="kpi"><div class="l">Woven</div><div class="v">${num(D.mix.woven)}</div></div>
           <div class="kpi"><div class="l">Express</div><div class="v">${num(D.mix.express)}</div></div>
-          <div class="kpi"><div class="l">Group</div><div class="v">${num(D.mix.group)}</div></div>
-        </div></section>
+          <div class="kpi"><div class="l">Group</div><div class="v">${num(D.mix.group)}</div></div></div>`)}
     </div>
   </div>`;
-  document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { days = Number(b.dataset.days); load(); });
+  $('#fPeriod').onchange = e => { Q.period = e.target.value; load(); };
+  $('#fSrc').onchange = e => { Q.src = e.target.value; load(); };
+  $('#fDev').onchange = e => { Q.dev = e.target.value; load(); };
+  $('#dlCsv').onclick = csv; $('#dlPdf').onclick = pdf;
   bindLine('daily', D.daily);
 }
 
