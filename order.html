@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="order.css">
+<script src="track.js"></script>
 </head>
 <body class="view-order">
 
@@ -127,6 +128,7 @@ function render(){
   bind();
   window.scrollTo({ top: 0 });
   save();
+  if (window.saTrack) saTrack.step('single', step, P.id);
   if (step === 3) loadQuote();
 }
 
@@ -470,6 +472,7 @@ async function pay(){
   btn.disabled = true; btn.textContent = 'Sending…';
   try {
     const d = await api({ action:'submit', order: orderPayload(), payment: { txn: (S.momoTxn || '').replace(/\s/g,''), sender: S.momoSender, method: (S.payMethod === 'bank' && CFG && CFG.bank) ? 'bank' : 'momo' } });
+    if (window.saTrack) saTrack.event('submit', { flow:'single', pattern:P.id });
     try { sessionStorage.removeItem(STATE_KEY); } catch(e){}
     $('#paybar').hidden = true;
     document.querySelector('.steps').hidden = true;
@@ -581,6 +584,7 @@ function sashSvg(st){
 }
 
 async function openPreview(){
+  if (window.saTrack) saTrack.event('preview', { pattern:P.id });
   $('#pvBody').innerHTML = `<p class="pv-meta">Drawing your sash…</p>`;
   $('#previewSheet').hidden = false;
   $('#pvClose').focus();

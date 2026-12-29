@@ -37,6 +37,7 @@
   .brk.disc, .brk.disc b{ color:#7ee2a8; }
   .pay-head + .brk{ margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
 </style>
+<script src="track.js"></script>
 </head>
 <body class="view-order">
 
@@ -171,6 +172,7 @@ function render(){
   updateBar();
   window.scrollTo({ top: 0 });
   save();
+  if (window.saTrack) saTrack.step('group', step, P.id);
   if (step === 4) loadQuote();
 }
 function img(){ return (P.images && P.images[0]) || ''; }
@@ -540,6 +542,7 @@ async function pay(){
   btn.disabled = true; btn.textContent = 'Sending…';
   try {
     const d = await api({ action:'groupSubmit', order: orderPayload(), payment: { txn: (S.momoTxn || '').replace(/\s/g,''), sender: S.momoSender, method: (S.payMethod === 'bank' && CFG && CFG.bank) ? 'bank' : 'momo' } });
+    if (window.saTrack) saTrack.event('submit', { flow:'group', pattern:P.id });
     try { localStorage.removeItem(STATE_KEY); } catch(e){}
     $('#paybar').hidden = true;
     document.querySelector('.steps').hidden = true;

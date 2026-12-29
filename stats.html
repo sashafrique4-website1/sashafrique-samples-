@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Stats — Sash Afrique samples</title>
+<meta name="theme-color" content="#0a0a0a">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="order.css">
+<style>
+  :root{ --gold:#FAB202; --soft:#bdbdbd; --line:#262626; --panel2:#121212; }
+  .wrap{ max-width:1100px; margin:0 auto; padding:16px 16px 60px; }
+  h1{ font-family:var(--serif); font-size:26px; margin:6px 0 2px; }
+  .sub{ color:var(--soft); font-size:13.5px; margin:0 0 14px; }
+  .filters{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 18px; }
+  .filters button{ background:var(--panel); color:#ddd; border:1.5px solid var(--hairline); border-radius:999px; padding:8px 14px; font:600 13.5px var(--sans); cursor:pointer; min-height:40px; }
+  .filters button.on{ background:var(--gold); border-color:var(--gold); color:#000; }
+  .grid{ display:grid; gap:14px; grid-template-columns:1fr; }
+  @media (min-width:860px){ .grid.two{ grid-template-columns:1fr 1fr; } }
+  .panel{ background:var(--panel); border:1px solid var(--hairline); border-radius:16px; padding:16px; min-width:0; }
+  .panel h2{ font-size:15px; margin:0 0 2px; font-weight:700; }
+  .panel .note{ color:var(--soft); font-size:12.5px; margin:0 0 12px; line-height:1.45; }
+  .kpis{ display:grid; gap:10px; grid-template-columns:repeat(2,1fr); }
+  @media (min-width:700px){ .kpis{ grid-template-columns:repeat(3,1fr); } }
+  @media (min-width:1000px){ .kpis{ grid-template-columns:repeat(6,1fr); } }
+  .kpi{ background:var(--panel); border:1px solid var(--hairline); border-radius:14px; padding:12px 14px; }
+  .kpi .l{ font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); font-weight:600; }
+  .kpi .v{ font-size:26px; font-weight:800; margin-top:4px; color:#fff; font-variant-numeric:tabular-nums; }
+  .kpi .h{ font-size:12px; color:var(--soft); margin-top:2px; }
+  .insights{ margin:14px 0; padding:14px 16px; border-left:3px solid var(--gold); background:#161616; border-radius:0 14px 14px 0; }
+  .insights h2{ font-size:14px; margin:0 0 6px; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; }
+  .insights li{ font-size:14px; line-height:1.55; margin:4px 0; color:#eee; }
+  .bars{ display:grid; gap:9px; }
+  .bar{ display:grid; grid-template-columns:minmax(100px,36%) 1fr 118px; gap:10px; align-items:center; font-size:13.5px; }
+  .bar .name{ color:#e6e6e6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .track{ display:block; height:14px; background:#1d1d1d; border-radius:4px; overflow:hidden; }
+  .bar .fill{ display:block; height:100%; background:var(--gold); border-radius:0 4px 4px 0; min-width:2px; }
+  .bar .val{ color:#fff; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; min-width:64px; }
+  .bar .val small{ display:block; color:var(--soft); font-weight:500; font-size:11.5px; }
+  .drop{ font-size:12px; color:#ff9b9b; margin:-4px 0 2px calc(36% + 10px); }
+  .drop.big{ font-weight:700; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  th{ text-align:right; color:var(--soft); font-weight:600; font-size:12px; padding:8px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child{ text-align:left; }
+  td{ padding:8px 6px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; }
+  .tbl{ overflow-x:auto; }
+  .chart{ position:relative; }
+  .chart svg{ display:block; width:100%; height:auto; }
+  .tip{ position:absolute; pointer-events:none; background:#fff; color:#000; padding:7px 10px; border-radius:8px; font-size:12.5px; line-height:1.4; white-space:nowrap; transform:translate(-50%, -110%); display:none; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+  .mix{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
+  .empty{ color:var(--soft); text-align:center; padding:30px 10px; font-size:14px; }
+  .login{ max-width:380px; margin:60px auto; padding:0 18px; }
+  .bt{ min-height:48px; border-radius:999px; border:0; font:700 15px var(--sans); cursor:pointer; }
+  .bt.ok{ background:var(--gold); color:#000; }
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand-name">Sash Afrique <span>Stats</span></span><button type="button" class="topbar-link" id="logout" hidden style="background:none;color:#ddd;cursor:pointer">Sign out</button></div>
+<main id="root"></main>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
+const TOKEN_KEY = 'sa_admin_token';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Number(n || 0).toLocaleString('en-GH');
+const money = n => '₵' + Number(n || 0).toLocaleString('en-GH', { maximumFractionDigits: 0 });
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+const dur = s => !s ? '–' : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+const PAGE = { gallery:'Patterns gallery', pattern:'Pattern page', order:'Order page', group:'Group order page', receipt:'Receipt', other:'Other' };
+const SRC = { instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', whatsapp:'WhatsApp', google:'Google', linkedin:'LinkedIn', youtube:'YouTube', x:'X (Twitter)', sashafrique:'sashafrique.com', other:'Other websites', direct:'Direct / unknown' };
+const DEV = { mobile:'Phone', tablet:'Tablet', desktop:'Computer' };
+let days = 30, D = null;
+const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
+
+async function api(body){
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, token: token() }) });
+  const out = await res.json();
+  if (!out.ok){ if (/sign in again/i.test(out.error)){ sessionStorage.removeItem(TOKEN_KEY); showLogin(out.error); } throw new Error(out.error); }
+  return out.data;
+}
+function showLogin(msg){
+  $('#logout').hidden = true;
+  $('#root').innerHTML = `<div class="login"><h1>Website stats</h1>
+    <p class="fine">Sign in with the Finance page password.</p>
+    <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password"></label>
+    <button class="bt ok" style="width:100%" id="go">Sign in</button><p class="err" id="lerr">${esc(msg || '')}</p></div>`;
+  const go = async () => { $('#go').disabled = true; try { const d = await api({ action:'adminLogin', password: $('#pw').value }); sessionStorage.setItem(TOKEN_KEY, d.token); load(); } catch(e){ $('#lerr').textContent = e.message; $('#go').disabled = false; } };
+  $('#go').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+async function load(){
+  $('#logout').hidden = false;
+  $('#root').innerHTML = `<div class="wrap"><p class="fine">Loading the stats…</p></div>`;
+  try { D = await api({ action:'adminStats', days }); render(); }
+  catch(e){ if (token()) $('#root').innerHTML = `<div class="wrap"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
+}
+$('#logout').onclick = () => { sessionStorage.removeItem(TOKEN_KEY); showLogin(); };
+
+/* ---------- pieces ---------- */
+function bars(rows, opts = {}){
+  const max = Math.max(1, ...rows.map(r => r.value));
+  if (!rows.length || !rows.some(r => r.value)) return `<p class="empty">Nothing recorded yet for this period.</p>`;
+  return `<div class="bars">${rows.map(r => `
+    <div class="bar" title="${esc(r.label)}: ${esc(r.text || r.value)}"><span class="name">${esc(r.label)}</span>
+      <span class="track"><span class="fill" style="width:${Math.max(r.value ? 1 : 0, r.value / max * 100)}%"></span></span>
+      <span class="val">${esc(r.text ?? num(r.value))}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></div>
+    ${r.drop ? `<div class="drop${r.big ? ' big' : ''}">${esc(r.drop)}</div>` : ''}`).join('')}</div>`;
+}
+function funnelRows(f){
+  let worst = -1, worstN = 0;
+  for (let i = 1; i < f.length; i++){ const lost = f[i - 1].n - f[i].n; if (lost > worstN){ worstN = lost; worst = i; } }
+  return f.map((s, i) => ({ label: s.label, value: s.n, text: num(s.n), sub: i ? pct(s.n, f[0].n) + ' of the first step' : '',
+    drop: i < f.length - 1 && s.n - f[i + 1].n > 0 ? `↓ ${num(s.n - f[i + 1].n)} stopped here (${pct(s.n - f[i + 1].n, s.n)})` : '', big: i + 1 === worst }));
+}
+function lineChart(id, daily){
+  const W = innerWidth < 600 ? 520 : 1000, H = innerWidth < 600 ? 300 : 260, L = 40, R = 14, T = 16, B = 30;
+  const ys = daily.map(d => d.visitors), max = Math.max(4, ...ys);
+  const step = Math.pow(10, Math.floor(Math.log10(max))) / (max / Math.pow(10, Math.floor(Math.log10(max))) < 2.5 ? 2 : 1);
+  const top = Math.ceil(max / step) * step;
+  const x = i => L + (daily.length < 2 ? 0 : i * (W - L - R) / (daily.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const grid = []; for (let v = 0; v <= top; v += step) grid.push(v);
+  const every = Math.ceil(daily.length / 7);
+  const lbl = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+  const path = daily.map((d, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(d.visitors).toFixed(1)).join('');
+  return `<div class="chart" id="${id}">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors per day">
+      ${grid.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#262626" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" fill="#8a8a8a" font-size="12" text-anchor="end">${v}</text>`).join('')}
+      ${daily.map((d, i) => i % every === 0 || i === daily.length - 1 ? `<text x="${x(i)}" y="${H - 8}" fill="#8a8a8a" font-size="12" text-anchor="${i === daily.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}">${lbl(d.day)}</text>` : '').join('')}
+      <path d="${path} L${x(daily.length - 1)},${y(0)} L${x(0)},${y(0)} Z" fill="rgba(250,178,2,.10)"/>
+      <path d="${path}" fill="none" stroke="#FAB202" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#fff" stroke-opacity=".35" stroke-width="1" visibility="hidden"/>
+      <circle class="dot" r="5" fill="#FAB202" stroke="#141414" stroke-width="2" visibility="hidden"/>
+      <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>
+    </svg><div class="tip"></div></div>`;
+}
+function bindLine(id, daily){
+  const box = document.getElementById(id); if (!box) return;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), xh = svg.querySelector('.xh'), dot = svg.querySelector('.dot');
+  const W = innerWidth < 600 ? 520 : 1000, H = innerWidth < 600 ? 300 : 260, L = 40, R = 14, T = 16, B = 30, max = Math.max(4, ...daily.map(d => d.visitors));
+  const step = Math.pow(10, Math.floor(Math.log10(max))) / (max / Math.pow(10, Math.floor(Math.log10(max))) < 2.5 ? 2 : 1), top = Math.ceil(max / step) * step;
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(daily.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, daily.length - 1)))));
+    const d = daily[i], cx = L + i * (W - L - R) / Math.max(1, daily.length - 1), cy = T + (H - T - B) * (1 - d.visitors / top);
+    xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('visibility', 'visible');
+    tip.style.display = 'block'; tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px';
+    tip.innerHTML = `<b>${new Date(d.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' })}</b><br>${d.visitors} visitor${d.visitors === 1 ? '' : 's'} · ${d.submitted} payment${d.submitted === 1 ? '' : 's'} submitted`;
+  };
+  const hide = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); };
+  const hit = svg.querySelector('.hit');
+  hit.addEventListener('mousemove', move); hit.addEventListener('touchstart', move, { passive:true }); hit.addEventListener('touchmove', move, { passive:true });
+  hit.addEventListener('mouseleave', hide); hit.addEventListener('touchend', () => setTimeout(hide, 1800));
+}
+
+/* ---------- plain-language highlights ---------- */
+function insights(){
+  const out = [], k = D.kpis;
+  if (!k.sessions) return out;
+  out.push(`${num(k.visitors)} people visited in the last ${D.days} days. ${num(k.submitted)} of their visits ended with a payment submitted (${pct(k.submitted, k.sessions)}).`);
+  const f = D.funnelSingle; let w = 0, wi = -1;
+  for (let i = 1; i < f.length - 1; i++){ const lost = f[i - 1].n - f[i].n; if (lost > w){ w = lost; wi = i; } }
+  if (wi > 0) out.push(`Biggest drop-off: between “${f[wi - 1].label}” and “${f[wi].label}”. ${num(w)} visits stopped there.`);
+  const ts = [...D.timeSingle].filter(x => x.samples).sort((a, b) => b.seconds - a.seconds)[0];
+  if (ts) out.push(`On the order page, people spend longest on “${ts.label}” (about ${dur(ts.seconds)}).`);
+  const src = D.sources.filter(s => s.name !== 'direct')[0];
+  if (src) out.push(`Most visits that we can trace come from ${SRC[src.name] || src.name} (${num(src.sessions)}), and ${num(src.submitted)} of those submitted a payment.`);
+  const seen = D.patterns.filter(p => p.views >= 5 && !p.paid).sort((a, b) => b.views - a.views)[0];
+  if (seen) out.push(`“${seen.name}” was opened ${num(seen.views)} times but has no paid order in this period.`);
+  if (k.waTaps) out.push(`${num(k.waTaps)} taps went to WhatsApp, mostly from the ${(PAGE[(D.whatsapp[0] || {}).page] || 'site').toLowerCase()}. These are people with questions the page didn't answer.`);
+  return out;
+}
+
+function render(){
+  const k = D.kpis, empty = !k.sessions;
+  $('#root').innerHTML = `<div class="wrap">
+    <h1>Website stats</h1>
+    <p class="sub">samples.sashafrique.com · visitors are anonymous (no names or numbers) · paid orders come from the Orders tab</p>
+    <div class="filters" role="group" aria-label="Period">${[7, 30, 90, 365].map(d => `<button type="button" data-days="${d}" class="${d === days ? 'on' : ''}">${d === 365 ? '12 months' : 'Last ' + d + ' days'}</button>`).join('')}</div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="l">Visitors</div><div class="v">${num(k.visitors)}</div><div class="h">${num(k.sessions)} visits</div></div>
+      <div class="kpi"><div class="l">Payments submitted</div><div class="v">${num(k.submitted)}</div><div class="h">${pct(k.submitted, k.sessions)} of visits</div></div>
+      <div class="kpi"><div class="l">Paid orders</div><div class="v">${num(k.paidOrders)}</div><div class="h">confirmed by Finance</div></div>
+      <div class="kpi"><div class="l">Sashes sold</div><div class="v">${num(k.sashes)}</div><div class="h">${num(D.mix.group)} group order${D.mix.group === 1 ? '' : 's'}</div></div>
+      <div class="kpi"><div class="l">Revenue</div><div class="v">${money(k.revenue)}</div><div class="h">${k.paidOrders ? money(k.revenue / k.paidOrders) + ' per order' : 'from the site'}</div></div>
+      <div class="kpi"><div class="l">WhatsApp taps</div><div class="v">${num(k.waTaps)}</div><div class="h">questions from the site</div></div>
+    </div>
+
+    ${empty ? `<div class="panel" style="margin-top:14px"><p class="empty">No visits recorded in this period yet. Visits are counted from when backend version 2.9.0 is deployed.</p></div>` : `
+    <div class="insights"><h2>What stands out</h2><ul>${insights().map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`}
+
+    <div class="grid" style="margin-top:14px">
+      <section class="panel"><h2>Visitors per day</h2><p class="note">Different people each day. Hover or tap the line for a day's numbers.</p>${lineChart('daily', D.daily)}</section>
+    </div>
+
+    <div class="grid two" style="margin-top:14px">
+      <section class="panel"><h2>Single orders: where people stop</h2><p class="note">How many visits reached each step. The red line under a step shows how many stopped there; the biggest drop is in bold.</p>${bars(funnelRows(D.funnelSingle))}</section>
+      <section class="panel"><h2>Group orders: where people stop</h2><p class="note">Starts from people who opened the group order page (2 or more sashes).</p>${bars(funnelRows(D.funnelGroup.slice(2)))}</section>
+    </div>
+
+    <div class="grid two" style="margin-top:14px">
+      <section class="panel"><h2>Time spent on each step</h2><p class="note">Typical (median) time on each step of a single order. A long step may be confusing.</p>
+        ${bars(D.timeSingle.map(s => ({ label: s.label, value: s.seconds, text: dur(s.seconds), sub: s.samples ? num(s.samples) + ' visits' : '' })))}
+        <h2 style="margin-top:18px">Group order steps</h2>
+        ${bars(D.timeGroup.map(s => ({ label: s.label, value: s.seconds, text: dur(s.seconds), sub: s.samples ? num(s.samples) + ' visits' : '' })))}</section>
+      <section class="panel"><h2>Time spent on each page</h2><p class="note">Typical time someone keeps each page open on screen.</p>
+        ${bars(D.timePages.sort((a, b) => b.seconds - a.seconds).map(p => ({ label: PAGE[p.page] || p.page, value: p.seconds, text: dur(p.seconds) })))}
+        <h2 style="margin-top:18px">WhatsApp taps by page</h2>
+        ${bars(D.whatsapp.map(w => ({ label: PAGE[w.page] || w.page, value: w.taps })))}</section>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <section class="panel"><h2>Patterns: looked at vs bought</h2><p class="note">Opened = visits that opened the pattern page. Started = began an order for it. Paid = confirmed by Finance.</p>
+        ${D.patterns.length ? `<div class="tbl"><table><thead><tr><th>Pattern</th><th>Opened</th><th>Started</th><th>Submitted</th><th>Paid</th><th>Sashes</th><th>Revenue</th><th>Opened → paid</th></tr></thead><tbody>
+        ${D.patterns.map(p => `<tr><td>${esc(p.name)}</td><td>${num(p.views)}</td><td>${num(p.started)}</td><td>${num(p.submitted)}</td><td>${num(p.paid)}</td><td>${num(p.sashes)}</td><td>${money(p.revenue)}</td><td>${pct(p.paid, p.views)}</td></tr>`).join('')}
+        </tbody></table></div>` : `<p class="empty">Nothing recorded yet for this period.</p>`}</section>
+    </div>
+
+    <div class="grid two" style="margin-top:14px">
+      <section class="panel"><h2>Where visitors come from</h2><p class="note">The app or site that sent them. WhatsApp links often show as Direct; add <b>?src=wa</b> to links you share there to count them.</p>
+        ${bars(D.sources.map(s => ({ label: SRC[s.name] || s.name, value: s.sessions, sub: num(s.submitted) + ' paid' })))}</section>
+      <section class="panel"><h2>Devices</h2><p class="note">What visitors use to open the site.</p>
+        ${bars(D.devices.map(s => ({ label: DEV[s.name] || s.name, value: s.sessions, sub: pct(s.sessions, k.sessions) })))}
+        <h2 style="margin-top:18px">What paid orders chose</h2>
+        <div class="mix" style="margin-top:8px">
+          <div class="kpi"><div class="l">Embroidery</div><div class="v">${num(D.mix.embroidery)}</div></div>
+          <div class="kpi"><div class="l">Woven</div><div class="v">${num(D.mix.woven)}</div></div>
+          <div class="kpi"><div class="l">Express</div><div class="v">${num(D.mix.express)}</div></div>
+          <div class="kpi"><div class="l">Group</div><div class="v">${num(D.mix.group)}</div></div>
+        </div></section>
+    </div>
+  </div>`;
+  document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { days = Number(b.dataset.days); load(); });
+  bindLine('daily', D.daily);
+}
+
+token() ? load() : showLogin();
+</script>
+</body>
+</html>
