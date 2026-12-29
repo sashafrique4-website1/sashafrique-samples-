@@ -584,6 +584,18 @@ function readStripes(src){
         }
         const total = end - first + 1;
         const out = { body:'#0d0d0d', bands: segs.filter(s => s.n / total > .008).map(s => ({ c: s.c === 'body' ? '#0d0d0d' : s.c, h: s.n / total })), ratio: Math.min(1.4, Math.max(.25, total / w)) };
+        // Premium weaves have shapes (zigzags, arrows) that stripes can't show, so cut the real woven band out of the photo instead.
+        if (P.tier === 'premium' || /^premium-/.test(P.id)){
+          try {
+            const sc = im.naturalWidth / W, pad = Math.max(1, Math.round(w * .06));
+            const sx = (best.a + pad) * sc, sw = (w - 2 * pad) * sc, sy = (first + y0) * sc, sh = (total) * sc;
+            const oc = document.createElement('canvas'); oc.width = 240; oc.height = Math.round(240 * sh / sw);
+            const ox = oc.getContext('2d'); ox.imageSmoothingQuality = 'high';
+            ox.filter = 'brightness(1.12) saturate(1.2) contrast(1.05)';
+            ox.drawImage(im, sx, sy, sw, sh, 0, 0, oc.width, oc.height);
+            out.img = oc.toDataURL('image/jpeg', .9); out.ratio = sh / sw;
+          } catch(e){}
+        }
         stripeCache[src] = out; resolve(out);
       } catch(e){ resolve(fallback); }
     };
@@ -606,7 +618,7 @@ function hasWhiteStripes(st){
 function sashSvg(st){
   const SW = 66, LX = 62, RX = 172, TOP = 70, BOT = 500;          // strip width, left/right x, top and bottom of strips
   const bandH = Math.round(SW * st.ratio);
-  const band = (x, y) => { let yy = y; return st.bands.map(b => { const h = Math.max(1, b.h * bandH); const r = `<rect x="${x}" y="${yy.toFixed(1)}" width="${SW}" height="${h.toFixed(1)}" fill="${b.c}"/>`; yy += h; return r; }).join(''); };
+  const band = (x, y) => { if (st.img) return `<image href="${st.img}" x="${x}" y="${y}" width="${SW}" height="${bandH}" preserveAspectRatio="none"/>`; let yy = y; return st.bands.map(b => { const h = Math.max(1, b.h * bandH); const r = `<rect x="${x}" y="${yy.toFixed(1)}" width="${SW}" height="${h.toFixed(1)}" fill="${b.c}"/>`; yy += h; return r; }).join(''); };
   const positions = [TOP + 22, 272, BOT - bandH - 18];
   // Text colour follows the pattern: white stripes → white writing; any other colours → gold (#FAB202).
   const whiteStripes = hasWhiteStripes(st);
