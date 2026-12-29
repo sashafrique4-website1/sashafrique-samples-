@@ -494,9 +494,11 @@ async function pay(){
 // shows this pattern's own colours. Falls back to gold stripes if it can't.
 const stripeCache = {};
 // Patterns whose thin stripes the photo reader can't pick out cleanly: their stripes, drawn by hand.
-const Y = '#F2D27A', B = '#1F2FA8';
+const Y = '#F2D27A', B = '#1F2FA8', K = '#0d0d0d', Wh = '#f4f4f4';
 const STRIPE_OVERRIDE = {
-  'jomo-kenyatta': { body:'#0d0d0d', ratio:.62, bands:[Y,B,Y,B,Y,B,Y].map(c => ({ c, h:1/7 })) }
+  'jomo-kenyatta': { body:K, ratio:.62, bands:[Y,B,Y,B,Y,B,Y].map(c => ({ c, h:1/7 })) },
+  'icag': { body:K, ratio:.55, bands:[['#D8232A',.28],[K,.14],[Wh,.16],[K,.14],['#D8232A',.28]].map(([c,h]) => ({ c, h })) },
+  'citg': { body:K, ratio:.55, bands:[['#1F5FD8',.28],[K,.14],[Wh,.16],[K,.14],['#1F5FD8',.28]].map(([c,h]) => ({ c, h })) }
 };
 function readStripes(src){
   if (STRIPE_OVERRIDE[P.id]) return Promise.resolve(STRIPE_OVERRIDE[P.id]);
@@ -506,7 +508,7 @@ function readStripes(src){
     const im = new Image();
     im.onload = () => {
       try {
-        const W = 200, H = Math.round(im.naturalHeight * W / im.naturalWidth);
+        const W = Math.min(480, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth);
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         const cx = cv.getContext('2d', { willReadFrequently:true }); cx.drawImage(im, 0, 0, W, H);
         const d = cx.getImageData(0, 0, W, H).data;
@@ -520,26 +522,68 @@ function readStripes(src){
         if (run && (!best || run.sum > best.sum)) best = run;
         const w = best.b - best.a + 1; if (w < 6) return resolve(fallback);
         const ia = best.a + Math.round(w * .2), ib = best.b - Math.round(w * .2);
+        // The colour of one row of the stripe band. Shiny highlights and dark folds are left out, so the colour stays true and rich.
+        const sat = c => { const mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0; };
+        const rowColour = hits => {
+          const sats = hits.map(sat).sort((p, q) => p - q), ms = sats[sats.length >> 1];
+          if (ms > .22){
+            const keep = hits.filter(h => sat(h) >= ms);
+            const avg = [0,1,2].map(k => keep.reduce((a, h) => a + h[k], 0) / keep.length);
+            return { c: avg, chroma: true };
+          }
+          const br = hits.map(h => Math.max(...h)).sort((p, q) => p - q)[hits.length >> 1];
+          return { c: [br, br, br], chroma: false };
+        };
         const rowInfo = [];
         for (let y = y0; y < y1; y++){
           const hits = []; for (let x = ia; x <= ib; x++){ const c = px(x,y); if (isStripe(c)) hits.push(c); }
-          const frac = hits.length / (ib - ia + 1);
-          let col = null;
-          if (frac > .5){ const med = k => hits.map(h => h[k]).sort((p,q)=>p-q)[hits.length >> 1]; col = [med(0), med(1), med(2)]; }
-          rowInfo.push(col);
+          rowInfo.push(hits.length / (ib - ia + 1) > .5 ? rowColour(hits) : null);
         }
-        const first = rowInfo.findIndex(Boolean); if (first < 0) return resolve(fallback);
+        if (!rowInfo.some(Boolean)) return resolve(fallback);
+        // Find every stripe band down the sash. Use one in the middle of the photo: there the sash hangs straight,
+        // so each thread row is level and thin stripes stay sharp (the band at the neck is often on a slant).
         const gapMax = Math.max(3, Math.round(w * .35));
-        let end = first, gap = 0;
-        for (let i = first + 1; i < rowInfo.length; i++){ if (rowInfo[i]){ end = i; gap = 0; } else if (++gap > gapMax) break; }
-        const hex = c => '#' + c.map(v => Math.min(255, Math.round(v / 24) * 24).toString(16).padStart(2,'0')).join('');
+        const bandsFound = []; let cur = null, gap = 0;
+        rowInfo.forEach((r, i) => {
+          if (r){ if (!cur) cur = { a:i, b:i, n:0 }; cur.b = i; cur.n++; gap = 0; }
+          else if (cur && ++gap > gapMax){ bandsFound.push(cur); cur = null; gap = 0; }
+        });
+        if (cur) bandsFound.push(cur);
+        const yOf = i => (i + y0) / H;
+        const mid = bandsFound.filter(b => yOf(b.a) > .3 && yOf(b.b) < .85 && b.n >= 4).sort((p, q) => q.n - p.n)[0];
+        const pick = mid || bandsFound.sort((p, q) => q.n - p.n)[0];
+        const first = pick.a, end = pick.b;
+        // Group similar rows into a few colours, so blended edges don't create pale in-between stripes.
+        const dist = (p, q) => Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]);
+        const groups = [];
+        for (let i = first; i <= end; i++){
+          const r = rowInfo[i]; if (!r) continue;
+          let g = groups.find(g => g.chroma === r.chroma && dist(g.c, r.c) < 70);
+          if (!g){ g = { c: r.c.slice(), n: 0, sum: [0,0,0], chroma: r.chroma }; groups.push(g); }
+          g.n++; [0,1,2].forEach(k => g.sum[k] += r.c[k]); g.c = g.sum.map(v => v / g.n); r.g = g;
+        }
+        // Make each colour look like the woven thread: rich colours, clean whites.
+        const finish = g => {
+          if (!g.chroma){ const v = g.c[0]; return v > 205 ? '#f4f4f4' : v > 120 ? '#bdbdbd' : '#0d0d0d'; }
+          let [r, gg, b] = g.c.map(v => v / 255);
+          const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dd = mx - mn;
+          let h = 0, s2 = dd ? dd / (1 - Math.abs(2 * l - 1)) : 0;
+          if (dd){ h = mx === r ? ((gg - b) / dd) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4; h *= 60; if (h < 0) h += 360; }
+          const isYellow = h >= 38 && h <= 70;
+          s2 = Math.min(1, Math.max(s2 * 1.25, .55));
+          const L = Math.min(Math.max(l, .3), isYellow ? .62 : .55);
+          const C = (1 - Math.abs(2 * L - 1)) * s2, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = L - C / 2;
+          const [r1, g1, b1] = h < 60 ? [C,X,0] : h < 120 ? [X,C,0] : h < 180 ? [0,C,X] : h < 240 ? [0,X,C] : h < 300 ? [X,0,C] : [C,0,X];
+          return '#' + [r1, g1, b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+        };
+        groups.forEach(g => g.hex = finish(g));
         const segs = [];
         for (let i = first; i <= end; i++){
-          const c = rowInfo[i] ? hex(rowInfo[i]) : 'body';
+          const c = rowInfo[i] ? rowInfo[i].g.hex : 'body';
           if (segs.length && segs[segs.length-1].c === c) segs[segs.length-1].n++; else segs.push({ c, n:1 });
         }
         const total = end - first + 1;
-        const out = { body:'#0d0d0d', bands: segs.filter(s => s.n / total > .03).map(s => ({ c: s.c === 'body' ? '#0d0d0d' : s.c, h: s.n / total })), ratio: Math.min(1.4, Math.max(.25, total / w)) };
+        const out = { body:'#0d0d0d', bands: segs.filter(s => s.n / total > .008).map(s => ({ c: s.c === 'body' ? '#0d0d0d' : s.c, h: s.n / total })), ratio: Math.min(1.4, Math.max(.25, total / w)) };
         stripeCache[src] = out; resolve(out);
       } catch(e){ resolve(fallback); }
     };
@@ -550,7 +594,7 @@ function readStripes(src){
 
 // Text colour on the preview is worked out from the pattern photo. To fix a pattern by hand, add it here:
 // 'pattern-id': 'white' or 'gold'.
-const INK_OVERRIDE = { 'unimac-kente': 'gold', 'jomo-kenyatta': 'gold' };
+const INK_OVERRIDE = { 'unimac-kente': 'gold', 'jomo-kenyatta': 'gold', 'premium-malcolm-x': 'gold', 'azumah-nelson': 'white' };
 function hasWhiteStripes(st){
   if (INK_OVERRIDE[P.id]) return INK_OVERRIDE[P.id] === 'white';
   return (st.bands || []).some(b => {
