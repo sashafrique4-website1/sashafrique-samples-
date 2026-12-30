@@ -86,7 +86,7 @@ function when(s){ const d = new Date(String(s).slice(0,19) + 'Z'); return isNaN(
 function main(note){
   const d = D;
   if (d.stage === 'out') return frame(`<div class="done"><div class="ico">🛵</div><h1>Your sash is on its way!</h1><p class="sub">The rider will call you when he gets to your location.</p></div>`);
-  if (d.stage === 'delivered') return frame(`<div class="done"><div class="ico">✓</div><h1>Delivered. Congratulations, ${esc(d.firstName)}!</h1><p class="sub">Wear it proudly. Let the sash tell the story.</p></div>`);
+  if (d.stage === 'delivered') return frame(`<div class="done"><div class="ico">✓</div><h1>Delivered. Congratulations, ${esc(d.firstName)}!</h1><p class="sub">Wear it proudly. Let the sash tell the story.</p>${/^https:\/\//.test(d.review || '') ? `<a class="btn gold" href="${esc(d.review)}" target="_blank" rel="noopener">Rate us on Google</a><p class="sub" style="margin-top:10px;font-size:13.5px">It takes a minute and helps other achievers find us.</p>` : ''}</div>`);
   if (d.stage === 'notyet') return frame(`<h1>Not ready yet</h1><p class="sub">Your sash ${esc(d.orderNo)} is still being made. We will text you as soon as it is ready.</p>`);
   if (d.stage === 'closed') return frame(`<h1>This order is closed</h1><p class="sub">Please chat with us on WhatsApp if you have any questions.</p>`);
   const link = mapsLink(d.address, d.map);
