@@ -68,6 +68,20 @@ let S = {};            // the order being built
 let step = 0;
 let quote = null;      // server price + ready date for the review step
 let CFG = null;        // MoMo details from the server
+/* PAYMENT LOCK: the only payment details this page will ever show. The server holds the same.
+   If the server ever sends different ones (someone tampered with it), we show none and send people to WhatsApp. */
+const APPROVED_PAY = { momo:'0544136917', momoName:'Sash Afrique Ltd', bank:'1050880681119' };
+let PAY_BLOCKED = false;
+function safeCfg(c){
+  const clean = v => String(v || '').replace(/\s+/g, '');
+  const ok = c && clean(c.momoNumber) === APPROVED_PAY.momo && String(c.momoName || '') === APPROVED_PAY.momoName &&
+             (!c.bank || clean(c.bank.accountNumber) === APPROVED_PAY.bank);
+  if (ok) return c;
+  PAY_BLOCKED = true;
+  try { if (window.saTrack) saTrack.event('step', { flow:'security', step:'payment_mismatch' }); } catch(e){}
+  return Object.assign({}, c || {}, { momoNumber:'', bank:null });
+}
+
 
 function save(){ try{ sessionStorage.setItem(STATE_KEY, JSON.stringify({ ...S, step })); }catch(e){} }
 function load(){ try{ return JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); }catch(e){ return null; } }
@@ -343,7 +357,7 @@ function viewReview(){
     ${field('momoTxn', method === 'bank' ? 'Bank transaction reference' : 'MoMo Transaction ID', S.momoTxn || '', { req:true, max:40, inputmode:'text', ph: method === 'bank' ? 'e.g. FT26361ABC12' : 'e.g. 78234561209', hint: method === 'bank' ? 'It is on your bank receipt or transfer confirmation.' : 'It is in the SMS MoMo sends you after paying.' })}
     ${field('momoSender', method === 'bank' ? 'Name on the bank account you paid from' : 'Name on the MoMo account you paid from', S.momoSender || S.achieverName || '', { req:true, max:80 })}
     <p class="fine">Your payment confirms your order. Once we confirm it, we text you with your ready date.</p>`
-    : `<p>We couldn't load our payment details. Please refresh, or chat with us on WhatsApp.</p>`}
+    : (PAY_BLOCKED ? `<p><b>For your safety, please don't pay yet.</b> Chat with us on WhatsApp first and we'll confirm our payment details.</p>` : `<p>We couldn't load our payment details. Please refresh, or chat with us on WhatsApp.</p>`)}
   </div>
   <details class="order-sum">
     <summary>Check your order details</summary>
@@ -421,7 +435,7 @@ function validate(){
     if (!(S.deliveryAddress || '').trim() && !S.deliveryPin) return 'Add your delivery location: use your current location, or type where we should deliver.';
   }
   if (step === 3){
-    if (!CFG || !CFG.momoNumber) return "We couldn't load our payment details. Please refresh the page.";
+    if (!CFG || !CFG.momoNumber) return PAY_BLOCKED ? "For your safety, please chat with us on WhatsApp before paying." : "We couldn't load our payment details. Please refresh the page.";
     if (!S.orderNo) return 'We are still getting your order number. Please wait a moment and try again.';
     const bank = S.payMethod === 'bank' && CFG.bank;
     if (!/^[A-Za-z0-9.\-\/]{4,40}$/.test((S.momoTxn || '').replace(/\s/g,''))) return bank ? 'Enter the transaction reference from your bank transfer.' : 'Enter the MoMo Transaction ID from your payment message.';
@@ -455,7 +469,7 @@ function orderPayload(){
 }
 async function loadQuote(){
   try {
-    if (!CFG) { CFG = await api({ action:'config' }); if (step === 3) { const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); } }
+    if (!CFG) { CFG = safeCfg(await api({ action:'config' })); if (step === 3) { const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); } }
     quote = await api({ action:'quote', order: orderPayload() });
     if (quote.orderNo && quote.orderNo !== S.orderNo){ S.orderNo = quote.orderNo; save(); }
     showQuote();
