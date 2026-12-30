@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Your sash is ready · Sash Afrique</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --gold:#FAB202; --bg:#0a0a0a; --card:#141414; --line:#2a2a2a; --text:#fff; --muted:#b8b8b8; --serif:'Playfair Display', Georgia, serif; --sans:'Inter', system-ui, -apple-system, sans-serif; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  .wrap{ max-width:480px; margin:0 auto; padding:20px 14px calc(28px + env(safe-area-inset-bottom)); }
+  .paper{ background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .head{ background:#000; padding:22px 22px 16px; text-align:center; border-bottom:3px solid var(--gold); }
+  .head img{ height:58px; display:block; margin:0 auto 8px; }
+  .head .tag{ font-family:var(--serif); font-style:italic; font-size:13.5px; color:var(--gold); }
+  .body{ padding:20px 20px 22px; }
+  h1{ font-family:var(--serif); font-size:27px; margin:0 0 6px; line-height:1.2; }
+  .sub{ color:var(--muted); font-size:15px; line-height:1.55; margin:0 0 16px; }
+  .where{ border:1.5px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:16px; }
+  .where .lbl{ font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:6px; }
+  .where .addr{ font-weight:600; font-size:16px; line-height:1.45; overflow-wrap:anywhere; }
+  .where a{ color:var(--gold); font-size:14px; display:inline-block; margin-top:6px; }
+  .status{ border-left:3px solid var(--gold); background:#1c1c1c; border-radius:0 10px 10px 0; padding:12px 14px; font-size:14.5px; line-height:1.55; margin-bottom:16px; }
+  .status b{ color:var(--gold); }
+  .acts{ display:grid; gap:10px; }
+  .btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:54px; border-radius:12px; font:600 16px var(--sans); text-decoration:none; cursor:pointer; border:0; width:100%; padding:0 14px; }
+  .btn.gold{ background:var(--gold); color:#000; }
+  .btn.ghost{ background:transparent; color:#fff; border:1.5px solid #3a3a3a; }
+  .btn:disabled{ opacity:.55; cursor:default; }
+  .btn small{ font-weight:500; opacity:.75; }
+  label.f{ display:block; margin-bottom:12px; }
+  label.f span{ display:block; font-size:13.5px; color:var(--muted); margin-bottom:6px; }
+  textarea,input{ width:100%; background:#0d0d0d; color:#fff; border:1.5px solid #333; border-radius:10px; padding:12px; font:16px var(--sans); }
+  textarea:focus,input:focus{ outline:none; border-color:var(--gold); }
+  .hint{ font-size:12.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  .or{ text-align:center; color:var(--muted); font-size:13px; margin:4px 0 12px; }
+  .map{ width:100%; height:220px; border:0; border-radius:12px; display:block; margin:6px 0 14px; background:#222; }
+  .err{ color:#ff8a8a; font-size:14px; min-height:1em; margin:8px 0 0; }
+  .done{ text-align:center; }
+  .done .ico{ width:64px; height:64px; border-radius:50%; background:var(--gold); color:#000; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; margin:4px auto 14px; }
+  .foot{ text-align:center; margin-top:16px; font-size:13.5px; }
+  .foot a{ color:var(--muted); }
+  .skel{ height:420px; border-radius:18px; background:linear-gradient(90deg,#161616 25%,#202020 50%,#161616 75%); background-size:200% 100%; animation:sh 1.2s infinite; }
+  @keyframes sh{ to{ background-position:-200% 0; } }
+</style>
+<script src="../track.js"></script>
+</head>
+<body>
+<div class="wrap"><div id="app"><div class="skel" aria-label="Loading"></div></div>
+  <p class="foot" id="foot" hidden></p></div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const wa = n => String(n || '233240110854').replace(/\D/g, '');
+const ID = decodeURIComponent(location.search.slice(1)).trim();
+let D = null, busy = false, draft = { address:'', map:'' };
+
+async function api(body){
+  const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, id: ID }) });
+  const j = await res.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j.data;
+}
+function frame(inner){
+  app.innerHTML = `<article class="paper"><header class="head"><img src="../logo.png" alt="Sash Afrique Ltd"><div class="tag">Celebrating and Empowering Achievers</div></header><div class="body">${inner}</div></article>`;
+  const f = document.getElementById('foot'); f.hidden = false;
+  f.innerHTML = `<a href="https://wa.me/${wa(D && D.whatsapp)}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about the delivery of my sash' + (D ? ' ' + D.orderNo : '') + '.')}">Need help? Chat with us on WhatsApp</a>`;
+  window.scrollTo({ top:0 });
+}
+function problem(title, text){ frame(`<h1>${esc(title)}</h1><p class="sub">${esc(text)}</p>`); }
+
+function isPin(m){ return /^-?\d{1,2}\.\d+,-?\d{1,3}\.\d+$/.test(m || ''); }
+function mapsLink(address, map){
+  if (/^https:\/\//.test(map || '')) return map;
+  const q = isPin(map) ? map : (address ? address + ', Ghana' : '');
+  return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '';
+}
+function placeText(address, map){ return address || (isPin(map) ? 'Your current location (map pin)' : map ? 'Google Maps location' : 'No location yet'); }
+function when(s){ const d = new Date(String(s).slice(0,19) + 'Z'); return isNaN(d) ? '' : d.toLocaleString('en-GB', { weekday:'short', hour:'2-digit', minute:'2-digit', timeZone:'UTC' }); }
+
+function main(note){
+  const d = D;
+  if (d.stage === 'out') return frame(`<div class="done"><div class="ico">🛵</div><h1>Your sash is on its way!</h1><p class="sub">The rider will call you when he gets to your location.</p></div>`);
+  if (d.stage === 'delivered') return frame(`<div class="done"><div class="ico">✓</div><h1>Delivered. Congratulations, ${esc(d.firstName)}!</h1><p class="sub">Wear it proudly. Let the sash tell the story.</p></div>`);
+  if (d.stage === 'notyet') return frame(`<h1>Not ready yet</h1><p class="sub">Your sash ${esc(d.orderNo)} is still being made. We will text you as soon as it is ready.</p>`);
+  if (d.stage === 'closed') return frame(`<h1>This order is closed</h1><p class="sub">Please chat with us on WhatsApp if you have any questions.</p>`);
+  const link = mapsLink(d.address, d.map);
+  const st = note || (d.choice === 'ready' ? `You told us you're <b>ready to receive</b>${when(d.choiceAt) ? ' (' + esc(when(d.choiceAt)) + ')' : ''}. We're dispatching your sash. The rider will call you when he gets to your location.`
+    : d.choice === 'notready' ? `You told us you're <b>not ready yet</b>. No problem: tap <b>Ready to receive</b> whenever you're available.`
+    : d.choice === 'location' ? `We've got your <b>new location</b>. Tap <b>Ready to receive</b> when you're ready for us to deliver there.` : '');
+  frame(`
+    <h1>Your sash is ready, ${esc(d.firstName)}!</h1>
+    <p class="sub">Order <b>${esc(d.orderNo)}</b>${d.pattern ? ' · ' + esc(d.pattern) : ''}. Tell us when we can deliver it.</p>
+    ${st ? `<div class="status">${st}</div>` : ''}
+    <div class="where"><div class="lbl">Deliver to</div><div class="addr">${esc(placeText(d.address, d.map))}</div>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}</div>
+    <div class="acts">
+      <button class="btn gold" data-c="ready">Ready to receive</button>
+      <button class="btn ghost" data-c="notready">Not ready to receive</button>
+      <button class="btn ghost" data-c="location">Change location</button>
+    </div>
+    <p class="err" id="err" role="alert"></p>`);
+  app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => b.dataset.c === 'location' ? locationForm() : send(b.dataset.c, null, b));
+}
+
+async function send(choice, location, btn){
+  if (busy) return; busy = true;
+  const label = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'Sending…'; }
+  try {
+    D = await api({ action:'deliveryReply', choice, location });
+    if (window.saTrack) saTrack.event('step', { flow:'delivery', step: choice });
+    busy = false;
+    if (choice === 'ready') return frame(`<div class="done"><div class="ico">✓</div><h1>Thank you, ${esc(D.firstName)}!</h1>
+      <p class="sub">We're dispatching your sash to <b>${esc(placeText(D.address, D.map))}</b> right away. The rider will call you when he gets to your location.</p>
+      <button class="btn ghost" id="back">Back</button></div>`), document.getElementById('back').onclick = () => main();
+    if (choice === 'notready') return main(`Got it. We'll hold your sash. Come back to this link and tap <b>Ready to receive</b> whenever you're available.`);
+    main(`Your new location is saved. Tap <b>Ready to receive</b> when you're ready for us to deliver there.`);
+  } catch (e) {
+    busy = false;
+    if (btn){ btn.disabled = false; btn.textContent = label; }
+    const el = document.getElementById('err'); if (el) el.textContent = /fetch|network/i.test(e.message) ? 'No connection. Check your internet and try again.' : e.message;
+  }
+}
+
+function locationForm(){
+  draft = { address:'', map:'' };
+  frame(`
+    <h1>Change location</h1>
+    <p class="sub">Where should we bring your sash?</p>
+    <label class="f"><span>Area and a landmark</span><textarea id="addr" rows="2" maxlength="200" placeholder="e.g. Madina, opposite Zongo Junction"></textarea>
+      <div class="hint">You can also paste a Google Maps link here.</div></label>
+    <div class="or">or</div>
+    <button class="btn ghost" id="gps" type="button">📍 Use my current location</button>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts" style="margin-top:8px"><button class="btn gold" id="check" type="button">Continue</button><button class="btn ghost" id="cancel" type="button">Cancel</button></div>`);
+  const addr = document.getElementById('addr'), err = document.getElementById('err');
+  document.getElementById('cancel').onclick = () => main();
+  document.getElementById('gps').onclick = () => {
+    const g = document.getElementById('gps');
+    if (!navigator.geolocation){ err.textContent = 'Your phone did not share a location. Please type your area instead.'; return; }
+    g.disabled = true; g.textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(p => {
+      draft.map = p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6);
+      draft.address = addr.value.trim(); confirmForm();
+    }, () => { g.disabled = false; g.textContent = '📍 Use my current location'; err.textContent = 'We could not get your location. Allow location for this page, or type your area instead.'; },
+    { enableHighAccuracy:true, timeout:15000 });
+  };
+  document.getElementById('check').onclick = () => {
+    const v = addr.value.trim();
+    const link = v.match(/https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*/i);
+    if (link){ draft.map = link[0]; draft.address = v.replace(link[0], '').trim(); }
+    else { if (v.length < 4){ err.textContent = 'Type your area and a landmark, or use your current location.'; return; } draft.address = v; draft.map = ''; }
+    confirmForm();
+  };
+}
+
+function confirmForm(){
+  const q = isPin(draft.map) ? draft.map : (draft.address ? draft.address + ', Ghana' : '');
+  frame(`
+    <h1>Is this right?</h1>
+    <p class="sub">We'll deliver your sash here.</p>
+    <div class="where"><div class="lbl">New location</div><div class="addr">${esc(placeText(draft.address, draft.map))}</div>
+      ${/^https:\/\//.test(draft.map) ? `<a href="${esc(draft.map)}" target="_blank" rel="noopener">Open your Google Maps link</a>` : ''}</div>
+    ${q ? `<iframe class="map" title="Map of your new location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${isPin(draft.map) ? 17 : 15}&output=embed"></iframe>` : ''}
+    ${isPin(draft.map) ? `<label class="f"><span>Add a landmark <em style="font-style:normal;opacity:.7">(optional)</em></span><input id="lm" maxlength="200" placeholder="e.g. Blue gate opposite the church" value="${esc(draft.address)}"></label>` : ''}
+    <div class="acts"><button class="btn gold" id="ok" type="button">Confirm this location</button><button class="btn ghost" id="redo" type="button">Change it</button></div>
+    <p class="err" id="err" role="alert"></p>`);
+  document.getElementById('redo').onclick = locationForm;
+  document.getElementById('ok').onclick = e => { const lm = document.getElementById('lm'); if (lm) draft.address = lm.value.trim(); send('location', { address: draft.address, map: draft.map }, e.currentTarget); };
+}
+
+(async function(){
+  if (!/^[A-Za-z]{1,6}\d{1,8}\.[a-z0-9]{10}$/.test(ID)) return problem('This link is not complete', 'Please open the full link from your SMS. If it still does not work, chat with us on WhatsApp.');
+  try { D = await api({ action:'delivery' }); main(); }
+  catch (e) { problem('We could not open this page', /fetch|network/i.test(e.message) ? 'Please check your internet connection and try again.' : e.message); }
+})();
+</script>
+</body>
+</html>
