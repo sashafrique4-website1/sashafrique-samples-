@@ -115,7 +115,7 @@ function render(){
         <div class="ptop"><b>${esc(r.order_no)} · ${esc(r.achiever_name)}${r.kind === 'group' ? ' · GROUP of ' + esc(r.qty) : ''}</b><span class="pamt">${money(r.amount_paid)}</span></div>
         <div class="meta">${esc(r.status)} · ready ${esc(r.ready_date)} · SMS ${esc(r.sms_status)} · finance ${esc(r.finance_status)}</div>
         ${details(r)}
-        <div class="acts"><button class="bt no" style="border-color:#444;color:#FAB202" data-receipt="${esc(r.order_no)}">Copy receipt link</button></div>
+        <div class="acts"><button class="bt no" style="border-color:#444;color:#FAB202" data-receipt="${esc(r.order_no)}">Copy receipt link</button><button class="bt no" style="border-color:#444;color:#FAB202" data-tracklink="${esc(r.order_no)}">Copy tracking link</button></div>
       </div>`).join('') : `<p class="empty">No orders yet.</p>`)}
     <button class="bt no" style="width:100%;margin-top:8px;border-color:#444;color:#ddd" id="refresh">Refresh</button>
   </div>`;
@@ -123,15 +123,18 @@ function render(){
   $('#refresh').onclick = load;
   document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b));
   document.querySelectorAll('[data-receipt]').forEach(b => b.onclick = () => receiptLink(b));
+  document.querySelectorAll('[data-tracklink]').forEach(b => b.onclick = () => receiptLink(b, true));
   document.querySelectorAll('[data-copynames]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copynames); toast('Names copied'); } catch(e){ prompt('Copy the names:', b.dataset.copynames); } });
 }
 
-async function receiptLink(btn){
+async function receiptLink(btn, tracking){
   btn.disabled = true;
   try {
-    const d = await api({ action:'adminReceiptLink', orderNo: btn.dataset.receipt });
-    try { await navigator.clipboard.writeText(d.link); toast('Receipt link for ' + d.orderNo + ' copied'); }
-    catch(e){ prompt('Receipt link for ' + d.orderNo + ' (copy it):', d.link); }
+    const d = await api({ action:'adminReceiptLink', orderNo: btn.dataset.receipt || btn.dataset.tracklink });
+    const link = tracking ? d.link.replace('/r/?', '/t/?') : d.link;
+    const what = tracking ? 'Tracking link' : 'Receipt link';
+    try { await navigator.clipboard.writeText(link); toast(what + ' for ' + d.orderNo + ' copied'); }
+    catch(e){ prompt(what + ' for ' + d.orderNo + ' (copy it):', link); }
   } catch(e){ toast(e.message); }
   btn.disabled = false;
 }

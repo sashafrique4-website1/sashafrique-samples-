@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Track your order · Sash Afrique</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --gold:#FAB202; --bg:#0a0a0a; --card:#141414; --line:#2a2a2a; --text:#fff; --muted:#b8b8b8; --dim:#5a5a5a; --serif:'Playfair Display', Georgia, serif; --sans:'Inter', system-ui, -apple-system, sans-serif; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  .wrap{ max-width:480px; margin:0 auto; padding:20px 14px calc(28px + env(safe-area-inset-bottom)); }
+  .paper{ background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .head{ background:#000; padding:22px 22px 16px; text-align:center; border-bottom:3px solid var(--gold); }
+  .head img{ height:58px; display:block; margin:0 auto 8px; }
+  .head .tag{ font-family:var(--serif); font-style:italic; font-size:13.5px; color:var(--gold); }
+  .body{ padding:20px 20px 22px; }
+  .ord{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 6px; }
+  h1{ font-family:var(--serif); font-size:27px; margin:0 0 6px; line-height:1.2; }
+  .sub{ color:var(--muted); font-size:15px; line-height:1.55; margin:0 0 18px; }
+  .when{ display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--gold); color:#000; border-radius:14px; padding:14px 16px; margin-bottom:20px; }
+  .when .lbl{ font-size:12px; letter-spacing:.1em; text-transform:uppercase; font-weight:700; }
+  .when .val{ font-weight:800; font-size:18px; text-align:right; }
+  ol.steps{ list-style:none; margin:0 0 20px; padding:0; }
+  ol.steps li{ position:relative; padding:0 0 22px 44px; }
+  ol.steps li:last-child{ padding-bottom:0; }
+  ol.steps li::before{ content:''; position:absolute; left:13px; top:28px; bottom:-2px; width:2px; background:var(--line); }
+  ol.steps li:last-child::before{ display:none; }
+  ol.steps li.done::before{ background:var(--gold); }
+  .dot{ position:absolute; left:0; top:0; width:28px; height:28px; border-radius:50%; border:2px solid var(--dim); background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:var(--dim); }
+  li.done .dot{ background:var(--gold); border-color:var(--gold); color:#000; }
+  li.now .dot{ border-color:var(--gold); color:var(--gold); box-shadow:0 0 0 5px rgba(250,178,2,.18); }
+  .st{ font-weight:700; font-size:16px; line-height:28px; color:var(--dim); }
+  li.done .st, li.now .st{ color:#fff; }
+  .ds{ font-size:14px; color:var(--muted); line-height:1.5; margin-top:2px; }
+  li.later .ds{ display:none; }
+  .now-tag{ display:inline-block; margin-left:8px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#000; background:var(--gold); border-radius:20px; padding:2px 8px; vertical-align:2px; }
+  .note{ padding:12px 14px; border-left:3px solid var(--gold); background:#1c1c1c; border-radius:0 10px 10px 0; font-size:13.5px; color:#e6e6e6; line-height:1.55; margin-bottom:18px; }
+  .acts{ display:grid; gap:10px; }
+  .btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; border-radius:12px; font:600 15.5px var(--sans); text-decoration:none; cursor:pointer; border:0; width:100%; padding:0 14px; }
+  .btn.gold{ background:var(--gold); color:#000; }
+  .btn.ghost{ background:transparent; color:#fff; border:1.5px solid #3a3a3a; }
+  .btn:disabled{ opacity:.55; cursor:default; }
+  .upd{ text-align:center; color:var(--muted); font-size:12.5px; margin-top:14px; }
+  .foot{ text-align:center; margin-top:18px; font-family:var(--serif); font-style:italic; color:var(--gold); font-size:14px; }
+  .msg{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px 22px; text-align:center; }
+  .msg h1{ font-size:24px; margin:0 0 8px; }
+  .msg p{ color:var(--muted); line-height:1.55; margin:0 0 18px; }
+  .skel{ height:520px; border-radius:18px; background:linear-gradient(90deg,#161616 25%,#202020 50%,#161616 75%); background-size:200% 100%; animation:sh 1.2s infinite; }
+  @keyframes sh{ to{ background-position:-200% 0; } }
+</style>
+<script src="../track.js"></script>
+</head>
+<body>
+<div class="wrap" id="app"><div class="skel" aria-label="Loading your order"></div></div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const wa = n => String(n || '233240110854').replace(/\D/g, '');
+const id = decodeURIComponent(location.search.slice(1)).trim();
+
+/* The order's journey, in the order statuses move in the Orders tab. */
+const STEPS = [
+  { key:'Paid',             title:'Payment confirmed',  text:'We have received your payment. Your sash goes into production next.' },
+  { key:'In production',    title:'In production',      text:'Your sash is being made and finished by our team.' },
+  { key:'Ready',            title:'Ready',              text:'Your sash has passed inspection and is ready for delivery.' },
+  { key:'Out for delivery', title:'Out for delivery',   text:'Your sash is on its way. The rider will call you.' },
+  { key:'Delivered',        title:'Delivered',          text:'Your sash has been delivered. Congratulations.' }
+];
+const HEAD = {
+  'Paid':             ['Payment confirmed', 'Thank you, {n}. Your order is confirmed and in the queue for production.'],
+  'In production':    ['Your sash is being made', '{n}, your sash is in production. We will text you as soon as it is ready.'],
+  'Ready':            ['Your sash is ready', '{n}, your sash is ready. Tell us when we can deliver it.'],
+  'Out for delivery': ['Your sash is on its way', '{n}, a rider is bringing your sash. Please keep your phone close.'],
+  'Delivered':        ['Delivered', 'Congratulations, {n}. We are honoured to be part of your story.']
+};
+
+function problem(title, text) {
+  app.innerHTML = `<div class="msg"><h1>${esc(title)}</h1><p>${esc(text)}</p>
+    <a class="btn gold" href="https://wa.me/${wa()}?text=${encodeURIComponent('Hello Sash Afrique, I would like to track my order.')}">Chat with us on WhatsApp</a></div>`;
+}
+
+function render(r) {
+  document.title = 'Order ' + r.orderNo + ' · Sash Afrique';
+  const first = String(r.achiever || '').split(' ')[0] || 'Achiever';
+  const help = `<a class="btn ghost" href="https://wa.me/${wa(r.whatsapp)}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about my order ' + r.orderNo + '.')}">Questions? Chat with us on WhatsApp</a>`;
+  const receipt = `<a class="btn ghost" href="../r/?${encodeURIComponent(id)}">View your receipt</a>`;
+
+  if (r.refunded || r.status === 'Refunded') {
+    app.innerHTML = `<article class="paper"><header class="head"><img src="../logo.png" alt="Sash Afrique Ltd"><div class="tag">Celebrating and Empowering Achievers</div></header>
+      <div class="body"><p class="ord">Order ${esc(r.orderNo)}</p><h1>This order was refunded</h1>
+      <p class="sub">${esc(first)}, this order has been closed and your payment refunded. If you have any questions, we are here to help.</p>
+      <div class="acts">${receipt}${help}</div></div></article>`;
+    return;
+  }
+
+  let at = STEPS.findIndex(s => s.key === r.status);
+  if (at < 0) at = 0;
+  const head = HEAD[STEPS[at].key];
+  const pl = t => !r.group ? t : t.replace(/\b([Yy]our) sash is\b/g, '$1 sashes are').replace(/\b([Yy]our) sash has\b/g, '$1 sashes have')
+    .replace(/\b([Yy]our) sash\b/g, '$1 sashes').replace(/deliver it\./, 'deliver them.').replace(/as soon as it is ready/, 'as soon as they are ready')
+    .replace(/the moment it is ready/, 'the moment they are ready');
+  const sub = pl(esc(head[1].replace('{n}', first)));
+
+  const steps = STEPS.map((s, i) => {
+    const cls = i < at ? 'done' : i === at ? (at === STEPS.length - 1 ? 'done' : 'now') : 'later';
+    const mark = i < at || (i === at && at === STEPS.length - 1) ? '✓' : String(i + 1);
+    let text = s.text;
+    if (s.key === 'Paid' && r.paidOn) text = 'Paid on ' + esc(r.paidOn) + '. ' + text;
+    text = pl(text);
+    return `<li class="${cls}"><span class="dot">${mark}</span><div class="st">${esc(s.title)}${i === at && at < STEPS.length - 1 ? '<span class="now-tag">Now</span>' : ''}</div><div class="ds">${text}</div></li>`;
+  }).join('');
+
+  const when = at < 2
+    ? `<div class="when"><span class="lbl">Expected ready</span><span class="val">${esc(r.readyDate)}</span></div>`
+    : '';
+  const note = at < 2
+    ? `<p class="note">The ready date counts working days only, so weekends and public holidays are not included.${r.express ? ' Your order is on Express.' : ''}${pl(' We will text you the moment it is ready.')}</p>`
+    : '';
+  const deliver = at === 2 ? `<a class="btn gold" href="../d/?${encodeURIComponent(id)}">Tell us when to deliver</a>` : '';
+
+  app.innerHTML = `
+  <article class="paper">
+    <header class="head"><img src="../logo.png" alt="Sash Afrique Ltd"><div class="tag">Celebrating and Empowering Achievers</div></header>
+    <div class="body">
+      <p class="ord">Order ${esc(r.orderNo)}${r.group ? ' · ' + esc(r.qty) + ' sashes' : ''}</p>
+      <h1>${pl(esc(head[0]))}</h1>
+      <p class="sub">${sub}</p>
+      ${when}
+      <ol class="steps" aria-label="Order progress">${steps}</ol>
+      ${note}
+      <div class="acts">${deliver}<button class="btn ghost" type="button" id="refresh">Refresh status</button>${receipt}${help}</div>
+      <p class="upd" id="upd">Updated just now</p>
+    </div>
+  </article>
+  <p class="foot">Let the sash tell the story.</p>`;
+  document.getElementById('refresh').onclick = load;
+}
+
+async function load() {
+  const b = document.getElementById('refresh');
+  if (b) { b.disabled = true; b.textContent = 'Checking…'; }
+  try {
+    const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ action:'receipt', id }) });
+    const j = await res.json();
+    if (!j.ok) return problem('We could not find this order', j.error || 'Please try again in a moment.');
+    render(j.data);
+  } catch (e) {
+    if (b) { b.disabled = false; b.textContent = 'Refresh status'; const u = document.getElementById('upd'); if (u) u.textContent = 'Could not refresh. Check your internet and try again.'; return; }
+    problem('We could not load your order', 'Please check your internet connection and try again.');
+  }
+}
+
+if (!/^[A-Za-z]{1,6}\d{1,8}\.[a-z0-9]{10}$/.test(id)) problem('This link is not complete', 'Please open the full tracking link from your SMS. If it still does not work, chat with us and we will send it again.');
+else load();
+</script>
+</body>
+</html>
