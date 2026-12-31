@@ -12,7 +12,20 @@
 <style>
   .adm{ max-width:620px; margin:0 auto; padding:16px; }
   .adm h1{ font-family:var(--serif); font-size:24px; margin:4px 0 4px; }
-  .tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+  .tabs{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:14px 0; }
+  .clist{ display:block; width:100%; text-align:left; background:var(--panel); border:1px solid var(--hairline); border-radius:var(--radius); padding:12px 14px; margin:10px 0; color:#fff; font:inherit; cursor:pointer; }
+  .clist.wait{ border-color:var(--gold); }
+  .clist .ctop{ display:flex; justify-content:space-between; gap:10px; font-size:15px; }
+  .clist .cl{ color:var(--ink-muted); font-size:13.5px; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wtag{ background:var(--gold); color:#000; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+  .thread{ display:flex; flex-direction:column; gap:8px; margin:12px 0; }
+  .bub{ max-width:85%; padding:10px 12px; border-radius:14px; font-size:15px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .bub.a{ align-self:flex-start; background:#222; border-bottom-left-radius:4px; }
+  .bub.t{ align-self:flex-end; background:var(--gold); color:#000; border-bottom-right-radius:4px; }
+  .bub small{ display:block; font-size:11.5px; opacity:.65; margin-top:4px; }
+  .compose textarea{ width:100%; min-height:84px; background:#0d0d0d; color:#fff; border:1.5px solid #333; border-radius:12px; padding:12px; font:16px var(--sans); resize:vertical; }
+  .compose textarea:focus{ outline:none; border-color:var(--gold); }
+  .onpage{ font-size:12.5px; color:#7ddc8f; }
   .pcard{ background:var(--panel); border:1px solid var(--hairline); border-radius:var(--radius); padding:14px; margin:12px 0; }
   .ptop{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
   .ptop b{ font-size:16px; }
@@ -47,7 +60,9 @@ const TOKEN_KEY = 'sa_admin_token';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => '₵' + Number(n).toFixed(2);
-let tab = 'pending', data = null;
+let tab = 'pending', data = null, chats = { chats: [], waiting: 0 }, chatNo = '', chat = null, chatTimer = null;
+// Opened from the new-message SMS (#chat=SAS0042): go straight to that conversation after sign-in.
+(function(){ const m = location.hash.match(/^#chat=([A-Za-z]{1,6}\d{1,8})$/); if (m){ tab = 'messages'; chatNo = m[1].toUpperCase(); history.replaceState(null, '', location.pathname + location.search); } })();
 // Opened from the Finance OS: it passes its samples sign-in in the address (#t=…). Keep it here and tidy the address.
 (function(){ const m = location.hash.match(/^#t=([A-Za-z0-9]{20,80})$/); if (m){ try{ sessionStorage.setItem('sa_admin_token', m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); } })();
 const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
@@ -63,8 +78,8 @@ function when(s){ const d = new Date(String(s).slice(0,19) + 'Z'); return isNaN(
 
 function showLogin(msg){
   $('#logout').hidden = true; $('#statsLink').hidden = true;
-  $('#root').innerHTML = `<div class="login"><h1 style="font-family:var(--serif)">Payments to check</h1>
-    <p class="fine">Sign in to confirm or reject MoMo payments from the samples page.</p>
+  $('#root').innerHTML = `<div class="login"><h1 style="font-family:var(--serif)">${chatNo ? 'Message about ' + esc(chatNo) : 'Payments to check'}</h1>
+    <p class="fine">${chatNo ? 'Sign in to read the message and reply.' : 'Sign in to confirm or reject MoMo payments from the samples page.'}</p>
     <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password"></label>
     <button class="bt ok" style="width:100%" id="go">Sign in</button><p class="err" id="lerr">${esc(msg || '')}</p></div>`;
   const go = async () => { $('#go').disabled = true; try { const d = await api({ action:'adminLogin', password: $('#pw').value }); sessionStorage.setItem(TOKEN_KEY, d.token); load(); } catch(e){ $('#lerr').textContent = e.message; $('#go').disabled = false; } };
@@ -74,7 +89,7 @@ function showLogin(msg){
 async function load(){
   $('#logout').hidden = false; $('#statsLink').hidden = false;
   $('#root').innerHTML = `<div class="adm"><p class="fine">Loading…</p></div>`;
-  try { data = await api({ action:'adminList' }); render(); } catch(e){ if (token()) $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
+  try { [data, chats] = await Promise.all([api({ action:'adminList' }), api({ action:'adminChats' }).catch(() => ({ chats: [], waiting: 0 }))]); if (chatNo) return openChat(chatNo); render(); } catch(e){ if (token()) $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
 }
 
 function groupNames(r){
@@ -99,10 +114,14 @@ function details(r){
 function render(){
   const p = data.pending, o = data.orders;
   $('#root').innerHTML = `<div class="adm">
-    <h1>${tab === 'pending' ? 'Payments to check' : 'Confirmed orders'}</h1>
-    <p class="fine" style="margin-top:0">${tab === 'pending' ? `Check each one against the MoMo statement for ${esc(data.momoNumber || 'the Sash Afrique number')}. Only confirmed payments become orders.` : 'Update order status in the Financial OS (Samples Orders).'}</p>
-    <div class="tabs"><button class="seg-b${tab==='pending'?' on':''}" data-tab="pending">To check (${p.length})</button><button class="seg-b${tab==='orders'?' on':''}" data-tab="orders">Orders</button></div>
-    ${tab === 'pending' ? (p.length ? p.map(r => `
+    <h1>${tab === 'pending' ? 'Payments to check' : tab === 'messages' ? 'Messages' : 'Confirmed orders'}</h1>
+    <p class="fine" style="margin-top:0">${tab === 'pending' ? `Check each one against the MoMo statement for ${esc(data.momoNumber || 'the Sash Afrique number')}. Only confirmed payments become orders.` : tab === 'messages' ? 'Achievers chat from their order tracking page. Conversations waiting for a reply are at the top.' : 'Update order status in the Financial OS (Samples Orders).'}</p>
+    <div class="tabs"><button class="seg-b${tab==='pending'?' on':''}" data-tab="pending">To check (${p.length})</button><button class="seg-b${tab==='orders'?' on':''}" data-tab="orders">Orders</button><button class="seg-b${tab==='messages'?' on':''}" data-tab="messages">Messages${chats.waiting ? ' (' + chats.waiting + ')' : ''}</button></div>
+    ${tab === 'messages' ? (chats.chats.length ? chats.chats.map(c => `
+      <button type="button" class="clist${c.waiting ? ' wait' : ''}" data-chat="${esc(c.orderNo)}">
+        <div class="ctop"><b>${esc(c.orderNo)} · ${esc(c.name)}</b>${c.waiting ? '<span class="wtag">REPLY</span>' : `<span class="fine" style="margin:0">${when(c.lastAt)}</span>`}</div>
+        <div class="cl">${esc(c.last)}</div></button>`).join('') : `<p class="empty">No messages yet.</p>`)
+    : tab === 'pending' ? (p.length ? p.map(r => `
       <div class="pcard" data-ref="${esc(r.ref)}">
         <div class="ptop"><b>${esc(r.achiever_name)}${r.express === 'Yes' ? '<span class="tag exp">EXPRESS</span>' : ''}${r.kind === 'group' ? '<span class="tag exp">GROUP OF ' + esc(r.qty) + '</span>' : ''}</b><span class="pamt">${money(r.amount_due)}</span></div>
         <div class="meta"><a href="tel:${esc(r.phone)}" style="color:#fff">${esc(r.phone)}</a> · sent ${when(r.submitted_at)}</div>
@@ -120,11 +139,55 @@ function render(){
     <button class="bt no" style="width:100%;margin-top:8px;border-color:#444;color:#ddd" id="refresh">Refresh</button>
   </div>`;
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  document.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => openChat(b.dataset.chat));
   $('#refresh').onclick = load;
   document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b));
   document.querySelectorAll('[data-receipt]').forEach(b => b.onclick = () => receiptLink(b));
   document.querySelectorAll('[data-tracklink]').forEach(b => b.onclick = () => receiptLink(b, true));
   document.querySelectorAll('[data-copynames]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copynames); toast('Names copied'); } catch(e){ prompt('Copy the names:', b.dataset.copynames); } });
+}
+
+
+/* ---------- one conversation ---------- */
+function stopChat(){ if (chatTimer){ clearInterval(chatTimer); chatTimer = null; } }
+async function openChat(no){
+  stopChat(); chatNo = no; tab = 'messages';
+  $('#root').innerHTML = `<div class="adm"><p class="fine">Opening ${esc(no)}…</p></div>`;
+  try { chat = await api({ action:'adminChat', orderNo: no }); drawChat(true); chatTimer = setInterval(pollChat, 10000); }
+  catch(e){ chatNo = ''; $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" id="back">Back to messages</button></div>`; $('#back').onclick = closeChat; }
+}
+async function pollChat(){
+  if (!chatNo || document.hidden) return;
+  try { const c = await api({ action:'adminChat', orderNo: chatNo }); const grew = c.messages.length !== chat.messages.length; chat = c; if (grew) drawChat(true); else { const o = $('#onpage'); if (o) o.hidden = !chat.onPage; } } catch(e){}
+}
+function drawChat(scroll){
+  const draft = $('#reply') ? $('#reply').value : '';
+  const c = chat;
+  $('#root').innerHTML = `<div class="adm">
+    <button type="button" class="topbar-link" id="back" style="background:none;color:var(--gold);cursor:pointer;padding:0;min-height:40px">‹ All messages</button>
+    <h1 style="margin-top:4px">${esc(c.orderNo)} · ${esc(c.name)}</h1>
+    <div class="meta">${esc(c.status)} · ${esc(c.pattern)}${c.group ? ' · group of ' + esc(c.qty) : ''} · ready ${esc(c.readyDate)}</div>
+    <div class="onpage" id="onpage" ${c.onPage ? '' : 'hidden'}>● On their tracking page now</div>
+    <div class="thread">${c.messages.map(m => `<div class="bub ${m.from === 'team' ? 't' : 'a'}">${esc(m.text)}<small>${m.from === 'team' ? 'Sash Afrique' : esc(String(c.name).split(' ')[0])} · ${when(m.at)}</small></div>`).join('') || '<p class="empty">No messages yet.</p>'}</div>
+    <div class="compose"><textarea id="reply" maxlength="600" placeholder="Write your reply…"></textarea>
+      <button class="bt ok" style="width:100%;margin-top:8px" id="send">Send reply</button>
+      <p class="fine">If ${esc(String(c.name).split(' ')[0])} has left the page, they get one SMS telling them you replied.</p></div>
+  </div>`;
+  $('#reply').value = draft;
+  $('#back').onclick = closeChat;
+  $('#send').onclick = sendReply;
+  if (scroll) window.scrollTo(0, document.body.scrollHeight);
+}
+async function sendReply(){
+  const t = $('#reply').value.trim(); if (!t) return;
+  $('#send').disabled = true; $('#send').textContent = 'Sending…';
+  try { chat = await api({ action:'adminChatSend', orderNo: chatNo, text: t }); $('#reply').value = ''; drawChat(true); toast('Reply sent'); }
+  catch(e){ toast(e.message); $('#send').disabled = false; $('#send').textContent = 'Send reply'; }
+}
+async function closeChat(){
+  stopChat(); chatNo = ''; chat = null; tab = 'messages';
+  try { chats = await api({ action:'adminChats' }); } catch(e){}
+  render();
 }
 
 async function receiptLink(btn, tracking){
