@@ -78,7 +78,7 @@ let tab = 'pending', data = null, chats = { chats: [], waiting: 0 }, chatNo = ''
 // Opened from the new-message SMS (#chat=SAS0042): go straight to that conversation after sign-in.
 (function(){ const m = location.hash.match(/^#chat=([A-Za-z]{1,6}\d{1,8})$/); if (m){ tab = 'messages'; chatNo = m[1].toUpperCase(); history.replaceState(null, '', location.pathname + location.search); } })();
 // Opened from the Finance OS: it passes its samples sign-in in the address (#t=…). Keep it here and tidy the address.
-(function(){ const m = location.hash.match(/^#t=([A-Za-z0-9]{20,80})$/); if (m){ try{ sessionStorage.setItem('sa_admin_token', m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); } })();
+(function(){ const m = location.hash.match(/^#t=([A-Za-z0-9]{20,80})(?:&chat=([A-Za-z]{1,6}\d{1,8}))?$/); if (m){ try{ sessionStorage.setItem('sa_admin_token', m[1]); }catch(e){} if (m[2]){ tab = 'messages'; chatNo = m[2].toUpperCase(); } history.replaceState(null, '', location.pathname + location.search); } })();
 const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
 
 async function api(body){
