@@ -204,3 +204,5 @@ input, textarea, select{ font-size:16px !important; }
   background:var(--gold); color:#0a0a0a; font:700 14.5px/1.2 var(--sans); box-shadow:0 2px 10px rgba(0,0,0,.4); }
 .pv-btn svg{ width:18px; height:18px; flex:0 0 auto; }
 .pv-btn:active{ transform:scale(.97); }
+.resume{ margin:12px 16px 0; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.resume .link{ flex:none; padding:0; min-height:44px; }

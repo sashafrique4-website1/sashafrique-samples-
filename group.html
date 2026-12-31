@@ -96,8 +96,42 @@ function safeCfg(c){
 }
 
 
-function save(){ try{ localStorage.setItem(STATE_KEY, JSON.stringify({ ...S, step })); }catch(e){} }
-function load(){ try{ return JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); }catch(e){ return null; } }
+/* ---------------- keep the order while people step away ----------------
+   Phones often reload a page after a visit to WhatsApp or the MoMo app. The order is kept on this phone
+   for 7 days, opens at the same step, and is cleared once the order is submitted or they start again. */
+const KEEP_DAYS = 7;
+let resumed = false, finished = false, histStep = null;
+function save(){ if (finished) return; try{ localStorage.setItem(STATE_KEY, JSON.stringify({ ...S, step, savedAt: Date.now() })); }catch(e){} }
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+    if (d && d.savedAt && Date.now() - d.savedAt > KEEP_DAYS * 864e5){ localStorage.removeItem(STATE_KEY); return null; }
+    return d;
+  }catch(e){ return null; }
+}
+function clearSaved(){ try{ localStorage.removeItem(STATE_KEY); sessionStorage.removeItem(STATE_KEY); }catch(e){} }
+function keepNow(){ if (P && !finished && document.querySelector('#app .field')){ collect(); } if (P && S.mode) save(); }
+window.addEventListener('pagehide', keepNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepNow(); });
+// The phone's own Back button goes back one step instead of leaving the order.
+function trackStep(){
+  try{
+    if (histStep === null || step < histStep) history.replaceState({ saStep: step }, '');
+    else if (step > histStep) history.pushState({ saStep: step }, '');
+    histStep = step;
+  }catch(e){}
+}
+window.addEventListener('popstate', e => {
+  if (finished || !P || !e.state || typeof e.state.saStep !== 'number') return;
+  collect(); step = histStep = Math.max(0, Math.min(e.state.saStep, STEPS.length - 1)); render();
+});
+function resumeNote(){
+  const old = $('#resumeNote'); if (old) old.remove();
+  if (!resumed) return;
+  resumed = false;
+  $('#app').insertAdjacentHTML('beforebegin', `<div class="notice resume" id="resumeNote" role="status"><span><b>Welcome back.</b> We kept your order where you left it.</span> <button type="button" class="link" id="startAgain">Start again</button></div>`);
+  $('#startAgain').onclick = () => { if (confirm('Clear this order and start again?')){ finished = true; clearSaved(); location.reload(); } };
+}
 
 /* ---------------- pricing (shown here; the server re-checks) ---------------- */
 function modeOption(mode){ return (P.priceOptions || []).find(o => String(o.method).toLowerCase().includes(mode)); }
@@ -158,9 +192,11 @@ function nameIssues(){
     extraType:'none', extraText:'', logoChoice:'find', logoBothSides:false, logoSecond:'same', institution2:'', adinkraAll:false, adinkraSearch:'', achieverName:'', phone:'', email:'', deliveryArea:'', deliveryAddress:'', deliveryPin:'' };
   // Keep a half-typed names list if they come back to the same pattern (the list can take a while to collect).
   S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : (saved && saved.namesText ? { ...fresh, namesText: saved.namesText, course: saved.course || '', institution: saved.institution || '' } : fresh);
-  if (q.get('m') && modes().includes(q.get('m'))) S.mode = q.get('m');
+  if (q.get('m') && modes().includes(q.get('m')) && S.linkMode !== q.get('m')) S.mode = q.get('m');
+  S.linkMode = q.get('m') || '';
   if (!modes().includes(S.mode)) S.mode = modes()[0];
-  step = (saved && saved.patternId === P.id) ? Math.min(saved.step || 0, 3) : 0;
+  step = (saved && saved.patternId === P.id) ? Math.min(saved.step || 0, STEPS.length - 1) : 0;
+  resumed = step > 0;
   if (!S.mode){ $('#app').innerHTML = `<div class="card"><p>This pattern can't be ordered online yet. <a href="https://wa.me/${WHATSAPP}">Chat with us on WhatsApp</a>.</p></div>`; return; }
   $('#paybar').hidden = false;
   render();
@@ -183,6 +219,8 @@ function render(){
   const views = [viewSash, viewNames, viewExtras, viewDelivery, viewReview];
   $('#app').innerHTML = views[step]();
   bind();
+  resumeNote();
+  trackStep();
   updateBar();
   window.scrollTo({ top: 0 });
   save();
@@ -531,7 +569,7 @@ async function api(body){
   return out.data;
 }
 function orderPayload(){
-  const o = { ...S }; delete o.step; delete o.namesText;
+  const o = { ...S }; delete o.step; delete o.savedAt; delete o.linkMode; delete o.namesText;
   o.names = names();
   if (o.logoChoice !== 'find') o.logoBothSides = false;
   if (o.logoChoice === 'find' && o.logoBothSides){ o.extraType = 'none'; o.extraText = ''; }
@@ -557,7 +595,7 @@ async function pay(){
   try {
     const d = await api({ action:'groupSubmit', order: orderPayload(), payment: { txn: (S.momoTxn || '').replace(/\s/g,''), sender: S.momoSender, method: (S.payMethod === 'bank' && CFG && CFG.bank) ? 'bank' : 'momo' } });
     if (window.saTrack) saTrack.event('submit', { flow:'group', pattern:P.id });
-    try { localStorage.removeItem(STATE_KEY); } catch(e){}
+    finished = true; clearSaved(); { const n = $('#resumeNote'); if (n) n.remove(); }
     $('#paybar').hidden = true;
     document.querySelector('.steps').hidden = true;
     $('#app').innerHTML = `<div class="done">
