@@ -37,7 +37,7 @@
   li.now .dot{ border-color:var(--gold); color:var(--gold); box-shadow:0 0 0 5px rgba(250,178,2,.18); }
   .st{ font-weight:700; font-size:16px; line-height:28px; color:var(--dim); }
   li.done .st, li.now .st{ color:#fff; }
-  .ds{ font-size:14px; color:var(--muted); line-height:1.5; margin-top:2px; }
+  .ds{ font-size:13.5px; color:var(--muted); line-height:1.4; }
   li.later .ds{ display:none; }
   .now-tag{ display:inline-block; margin-left:8px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#000; background:var(--gold); border-radius:20px; padding:2px 8px; vertical-align:2px; }
   .note{ padding:12px 14px; border-left:3px solid var(--gold); background:#1c1c1c; border-radius:0 10px 10px 0; font-size:13.5px; color:#e6e6e6; line-height:1.55; margin-bottom:18px; }
@@ -56,6 +56,7 @@
   .bub small{ display:block; font-size:11.5px; opacity:.65; margin-top:4px; }
   .chat textarea{ width:100%; min-height:80px; background:#0d0d0d; color:#fff; border:1.5px solid #333; border-radius:12px; padding:12px; font:16px var(--sans); resize:vertical; margin-bottom:10px; }
   .chat textarea:focus{ outline:none; border-color:var(--gold); }
+  .walink{ display:block; text-align:center; color:var(--muted); font-size:13.5px; margin-top:14px; }
   .chat .err{ color:#ff9b9b; font-size:13.5px; margin:0 0 10px; }
   .upd{ text-align:center; color:var(--muted); font-size:12.5px; margin-top:14px; }
   .foot{ text-align:center; margin-top:18px; font-family:var(--serif); font-style:italic; color:var(--gold); font-size:14px; }
@@ -78,18 +79,18 @@ const id = decodeURIComponent(location.search.slice(1)).trim();
 
 /* The order's journey, in the order statuses move in the Orders tab. */
 const STEPS = [
-  { key:'Paid',             title:'Payment confirmed',  text:'We have received your payment. Your sash goes into production next.' },
-  { key:'In production',    title:'In production',      text:'Your sash is being made and finished by our team.' },
-  { key:'Ready',            title:'Ready',              text:'Your sash has passed inspection and is ready for delivery.' },
-  { key:'Out for delivery', title:'Out for delivery',   text:'Your sash is on its way. The rider will call you.' },
-  { key:'Delivered',        title:'Delivered',          text:'Your sash has been delivered. Congratulations.' }
+  { key:'Paid',             title:'Payment confirmed',  text:'' },
+  { key:'In production',    title:'In production',      text:'' },
+  { key:'Ready',            title:'Ready',              text:'' },
+  { key:'Out for delivery', title:'Out for delivery',   text:'The rider will call you.' },
+  { key:'Delivered',        title:'Delivered',          text:'' }
 ];
 const HEAD = {
-  'Paid':             ['Payment confirmed', 'Thank you, {n}. Your order is confirmed and in the queue for production.'],
-  'In production':    ['Your sash is being made', '{n}, your sash is in production. We will text you as soon as it is ready.'],
-  'Ready':            ['Your sash is ready', '{n}, your sash is ready. Tell us when we can deliver it.'],
-  'Out for delivery': ['Your sash is on its way', '{n}, a rider is bringing your sash. Please keep your phone close.'],
-  'Delivered':        ['Delivered', 'Congratulations, {n}. We are honoured to be part of your story.']
+  'Paid':             ['Payment confirmed', 'Thank you, {n}.'],
+  'In production':    ['Your sash is being made', 'We will text you when it is ready.'],
+  'Ready':            ['Your sash is ready', 'Tell us when we can deliver it.'],
+  'Out for delivery': ['Your sash is on its way', 'Please keep your phone close.'],
+  'Delivered':        ['Delivered', 'Congratulations, {n}.']
 };
 
 function problem(title, text) {
@@ -97,7 +98,9 @@ function problem(title, text) {
     <a class="btn gold" href="https://wa.me/${wa()}?text=${encodeURIComponent('Hello Sash Afrique, I would like to track my order.')}">Chat with us on WhatsApp</a></div>`;
 }
 
+let rec = null;
 function render(r) {
+  rec = r;
   document.title = 'Order ' + r.orderNo + ' · Sash Afrique';
   const first = String(r.achiever || '').split(' ')[0] || 'Achiever';
   const help = `<a class="btn ghost" href="https://wa.me/${wa(r.whatsapp)}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about my order ' + r.orderNo + '.')}">Questions? Chat with us on WhatsApp</a>`;
@@ -107,7 +110,7 @@ function render(r) {
     app.innerHTML = `<article class="paper"><header class="head"><img src="../logo.png" alt="Sash Afrique Ltd"><div class="tag">Celebrating and Empowering Achievers</div></header>
       <div class="body"><p class="ord">Order ${esc(r.orderNo)}</p><h1>This order was refunded</h1>
       <p class="sub">${esc(first)}, this order has been closed and your payment refunded. If you have any questions, we are here to help.</p>
-      <div class="acts">${receipt}${help}</div><div id="chatbox"></div></div></article>`;
+      <div class="acts">${receipt}</div><div id="chatbox"></div></div></article>`;
     drawChat();
     return;
   }
@@ -124,16 +127,16 @@ function render(r) {
     const cls = i < at ? 'done' : i === at ? (at === STEPS.length - 1 ? 'done' : 'now') : 'later';
     const mark = i < at || (i === at && at === STEPS.length - 1) ? '✓' : String(i + 1);
     let text = s.text;
-    if (s.key === 'Paid' && r.paidOn) text = 'Paid on ' + esc(r.paidOn) + '. ' + text;
+    if (s.key === 'Paid' && r.paidOn) text = esc(r.paidOn);
     text = pl(text);
-    return `<li class="${cls}"><span class="dot">${mark}</span><div class="st">${esc(s.title)}${i === at && at < STEPS.length - 1 ? '<span class="now-tag">Now</span>' : ''}</div><div class="ds">${text}</div></li>`;
+    return `<li class="${cls}"><span class="dot">${mark}</span><div class="st">${esc(s.title)}${i === at && at < STEPS.length - 1 ? '<span class="now-tag">Now</span>' : ''}</div>${text && (i === at || s.key === 'Paid') ? `<div class="ds">${text}</div>` : ''}</li>`;
   }).join('');
 
   const when = at < 2
     ? `<div class="when"><span class="lbl">Expected ready</span><span class="val">${esc(r.readyDate)}</span></div>`
     : '';
   const note = at < 2
-    ? `<p class="note">The ready date counts working days only, so weekends and public holidays are not included.${r.express ? ' Your order is on Express.' : ''}${pl(' We will text you the moment it is ready.')}</p>`
+    ? `<p class="note">Working days only, not weekends or public holidays.${r.express ? ' Express order.' : ''}</p>`
     : '';
   const deliver = at === 2 ? `<a class="btn gold" href="../d/?${encodeURIComponent(id)}">Tell us when to deliver</a>` : '';
 
@@ -147,7 +150,7 @@ function render(r) {
       ${when}
       <ol class="steps" aria-label="Order progress">${steps}</ol>
       ${note}
-      <div class="acts">${deliver}<button class="btn ghost" type="button" id="refresh">Refresh status</button>${receipt}${help}</div>
+      <div class="acts">${deliver}<button class="btn ghost" type="button" id="refresh">Refresh status</button>${receipt}</div>
       <p class="upd" id="upd">Updated just now</p>
       <div id="chatbox"></div>
     </div>
@@ -161,18 +164,21 @@ function render(r) {
 let chat = null, chatErr = '', firstName = 'You', sending = false, opened = false;
 const when = s => { const d = new Date(String(s).slice(0,19) + 'Z'); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Africa/Accra' }); };
 function drawChat() {
-  const box = document.getElementById('chatbox'); if (!box || !chat) return;   // shown only once the order system answers (so nothing appears before it is updated)
+  const box = document.getElementById('chatbox'); if (!box) return;
+  const waLink = `<a class="walink" href="https://wa.me/${wa(rec && rec.whatsapp)}?text=${encodeURIComponent('Hello Sash Afrique, I have a question about my order ' + (rec ? rec.orderNo : '') + '.')}">${chat ? 'Prefer WhatsApp? Open WhatsApp' : 'Questions? Open WhatsApp'}</a>`;
+  if (!chat) { box.innerHTML = waLink; return; }   // the chat shows only once the order system answers
   const old = document.getElementById('msg');
   const draft = old ? old.value : '';
   const hadFocus = old && document.activeElement === old;
   const msgs = chat ? chat.messages : [];
   box.innerHTML = `<section class="chat" id="chat">
-    <h2>Message us about this order</h2>
-    <p class="lead">Ask about your sash, delivery or any change. Our team replies here. If you leave this page, we will text you when we reply.</p>
+    <h2>Message us</h2>
+    <p class="lead">We'll text you when we reply.</p>
     <div class="thread">${msgs.map(m => `<div class="bub ${m.from === 'team' ? 'us' : 'me'}">${esc(m.text)}<small>${m.from === 'team' ? 'Sash Afrique' : 'You'} · ${when(m.at)}</small></div>`).join('')}</div>
     ${chatErr ? `<p class="err">${esc(chatErr)}</p>` : ''}
     <textarea id="msg" maxlength="600" placeholder="Type your message…" aria-label="Your message"></textarea>
     <button class="btn gold" type="button" id="send" ${sending ? 'disabled' : ''}>${sending ? 'Sending…' : 'Send message'}</button>
+    ${waLink}
   </section>`;
   const t = document.getElementById('msg'); t.value = draft; if (hadFocus) t.focus();
   document.getElementById('send').onclick = sendMsg;
