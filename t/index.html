@@ -68,6 +68,22 @@
   .attach{ height:52px; border-radius:12px; border:1.5px solid #3a3a3a; background:transparent; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .attach svg{ width:22px; height:22px; }
   .chat .err{ color:#ff9b9b; font-size:13.5px; margin:0 0 10px; }
+  .xp{ border:1.5px solid var(--gold); border-radius:14px; padding:16px; margin-bottom:18px; background:#17130a; }
+  .xp h2{ font-family:var(--serif); font-size:20px; margin:0 0 6px; }
+  .xp p{ font-size:14.5px; line-height:1.55; color:#e6e6e6; margin:0 0 12px; }
+  .xp p.err{ color:#ff9b9b; }
+  .xrow{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #2f2a1b; font-size:14.5px; color:var(--muted); }
+  .xrow b{ color:#fff; text-align:right; } .xrow b.g{ color:var(--gold); }
+  .xrow:last-of-type{ border-bottom:0; margin-bottom:12px; }
+  .xseg{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .xseg button{ min-height:44px; border-radius:10px; border:1.5px solid #3a3a3a; background:transparent; color:#fff; font:600 14.5px var(--sans); cursor:pointer; }
+  .xseg button.on{ border-color:var(--gold); color:var(--gold); }
+  .xacct{ background:#000; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13.5px; color:var(--muted); line-height:1.5; }
+  .xacct .no{ display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:800; font-size:21px; color:#fff; letter-spacing:.03em; }
+  .xacct .no button{ border:1.5px solid var(--gold); color:var(--gold); background:none; border-radius:20px; font:600 13px var(--sans); padding:8px 14px; cursor:pointer; }
+  .xp label{ display:block; font-size:13.5px; font-weight:600; margin:0 0 6px; }
+  .xp input{ width:100%; min-height:48px; background:#0d0d0d; color:#fff; border:1.5px solid #333; border-radius:12px; padding:0 12px; font:16px var(--sans); margin-bottom:12px; }
+  .xp input:focus{ outline:none; border-color:var(--gold); }
   .upd{ text-align:center; color:var(--muted); font-size:12.5px; margin-top:14px; }
   .foot{ text-align:center; margin-top:18px; font-family:var(--serif); font-style:italic; color:var(--gold); font-size:14px; }
   .msg{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px 22px; text-align:center; }
@@ -160,6 +176,7 @@ function render(r) {
       ${when}
       <ol class="steps" aria-label="Order progress">${steps}</ol>
       ${note}
+      <div id="xbox"></div>
       <div class="acts">${deliver}<button class="btn ghost" type="button" id="msgbtn" hidden>Message us about this order</button><button class="btn ghost" type="button" id="refresh">Refresh status</button>${receipt}</div>
       <p class="upd" id="upd">Updated just now</p>
       <div id="chatbox"></div>
@@ -167,8 +184,66 @@ function render(r) {
   </article>
   <p class="foot">Let the sash tell the story.</p>`;
   document.getElementById('refresh').onclick = load;
+  drawX(); loadX();
   drawChat();
   hookJump();
+}
+
+/* ---------- Express top-up ----------
+   Shows only when the order system says it can be offered. The payment details are fixed on this page (same as the order page). */
+const PAY = { momo:'0544136917', name:'Sash Afrique Ltd', bank:'Fidelity Bank', acc:'1050880681119', branch:'Adjen Kotoku Branch' };
+let X = null, xOpen = false, xMethod = 'momo', xErr = '', xBusy = false;
+const cedi = n => 'GH₵' + (Math.round(n * 100) / 100).toLocaleString('en-GH', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
+async function loadX() {
+  try { const was = X && X.state; X = await chatCall({ action:'expressGet', id }); if (was && was !== 'confirmed' && X.state === 'confirmed') return load(); drawX(); } catch (e) {}
+}
+function drawX() {
+  const box = document.getElementById('xbox'); if (!box) return;
+  const say = (h, p) => `<section class="xp"><h2>${h}</h2><p style="margin:0">${p}</p></section>`;
+  if (!X || X.state === 'none' || X.state === 'confirmed') { box.innerHTML = ''; return; }
+  const no = rec ? esc(rec.orderNo) : '';
+  if (X.state === 'checking') { box.innerHTML = say('We are checking your Express payment', `Thank you. Once we confirm your ${cedi(X.amount)}, we will text you your new ready date.`); return; }
+  if (X.state === 'requested') { box.innerHTML = say('Express requested', 'We are checking with production. We will text you our answer. Please do not pay yet.'); return; }
+  if (X.state === 'declined') { box.innerHTML = say('Express is not possible for this order', 'Your sash is already being made and we cannot finish it earlier. Your ready date stays the same.'); return; }
+  const vals = { t: (document.getElementById('xtxn') || {}).value || '', s: (document.getElementById('xsnd') || {}).value };
+  const rows = `<div class="xrow"><span>Ready date now</span><b>${esc(X.readyNow)}</b></div>
+    <div class="xrow"><span>With Express</span><b class="g">${esc(X.readyExpress)}</b></div>
+    <div class="xrow"><span>Express top-up</span><b class="g">${cedi(X.amount)}</b></div>`;
+  const err = xErr ? `<p class="err" role="alert">${esc(xErr)}</p>` : X.rejected && !xOpen ? '<p class="err">We could not find your last Express payment. Please check the Transaction ID and send it again.</p>' : '';
+  if (X.state === 'ask') {
+    box.innerHTML = `<section class="xp"><h2>Need it sooner?</h2><p>Your sash is already being made, so we will check with production first. You only pay if they say yes.</p>${rows}${err}
+      <button class="btn gold" type="button" id="xask" ${xBusy ? 'disabled' : ''}>${xBusy ? 'Sending…' : 'Ask for Express'}</button></section>`;
+    document.getElementById('xask').onclick = () => xSend({ action:'expressAsk', id });
+    return;
+  }
+  if (!xOpen) {
+    box.innerHTML = `<section class="xp"><h2>Need it sooner?</h2>${rows}${err}<button class="btn gold" type="button" id="xgo">Upgrade to Express</button></section>`;
+    document.getElementById('xgo').onclick = () => { xOpen = true; xErr = ''; drawX(); document.getElementById('xbox').scrollIntoView({ behavior:'smooth', block:'start' }); };
+    return;
+  }
+  const b = xMethod === 'bank';
+  box.innerHTML = `<section class="xp"><h2>Upgrade to Express</h2>${rows}
+    <div class="xseg"><button type="button" data-xm="momo" class="${b ? '' : 'on'}">MoMo</button><button type="button" data-xm="bank" class="${b ? 'on' : ''}">Bank transfer</button></div>
+    <p>1. Send <b>${cedi(X.amount)}</b> with <b>${no}</b> as the reference.</p>
+    <div class="xacct">${b ? `${PAY.bank} · ${PAY.branch}` : 'MTN MoMo number'}<div class="no"><span>${b ? PAY.acc : PAY.momo}</span><button type="button" id="xcopy">Copy</button></div>${PAY.name}</div>
+    <p>2. Enter your payment details below.</p>
+    <label for="xtxn">${b ? 'Bank transaction reference' : 'MoMo Transaction ID'}</label><input id="xtxn" maxlength="40" autocomplete="off" placeholder="${b ? 'e.g. FT26361ABC12' : 'e.g. 78234561209'}">
+    <label for="xsnd">Name on the account you paid from</label><input id="xsnd" maxlength="80">
+    ${err}<button class="btn gold" type="button" id="xpay" ${xBusy ? 'disabled' : ''}>${xBusy ? 'Sending…' : 'Submit payment'}</button></section>`;
+  document.getElementById('xtxn').value = vals.t; document.getElementById('xsnd').value = vals.s === undefined ? (rec && rec.achiever || '') : vals.s;
+  box.querySelectorAll('[data-xm]').forEach(e => e.onclick = () => { xMethod = e.dataset.xm; xErr = ''; drawX(); });
+  document.getElementById('xcopy').onclick = async e => { try { await navigator.clipboard.writeText(b ? PAY.acc : PAY.momo); e.target.textContent = 'Copied'; } catch (x) {} };
+  document.getElementById('xpay').onclick = () => {
+    const txn = document.getElementById('xtxn').value.trim(), sender = document.getElementById('xsnd').value.trim();
+    if (!/^[A-Za-z0-9.\-\/]{4,40}$/.test(txn.replace(/\s/g, ''))) { xErr = 'Enter the ' + (b ? 'transaction reference from your bank.' : 'Transaction ID from your MoMo message.'); drawX(); return; }
+    if (!sender) { xErr = 'Enter the name on the account you paid from.'; drawX(); return; }
+    xSend({ action:'expressPay', id, txn, sender, method: xMethod });
+  };
+}
+async function xSend(body) {
+  if (xBusy) return; xBusy = true; xErr = ''; drawX();
+  try { X = await chatCall(body); xOpen = false; } catch (e) { xErr = e.message === 'Failed to fetch' ? 'Could not send. Check your internet and try again.' : e.message; }
+  xBusy = false; drawX();
 }
 
 /* ---------- order chat ---------- */

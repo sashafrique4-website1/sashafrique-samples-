@@ -73,6 +73,7 @@ const TOKEN_KEY = 'sa_admin_token';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => '₵' + Number(n).toFixed(2);
+let xl = { open: [] };          // Express top-ups and requests
 let tab = 'pending', data = null, chats = { chats: [], waiting: 0 }, chatNo = '', chat = null, chatTimer = null;
 // Opened from the new-message SMS (#chat=SAS0042): go straight to that conversation after sign-in.
 (function(){ const m = location.hash.match(/^#chat=([A-Za-z]{1,6}\d{1,8})$/); if (m){ tab = 'messages'; chatNo = m[1].toUpperCase(); history.replaceState(null, '', location.pathname + location.search); } })();
@@ -102,7 +103,7 @@ function showLogin(msg){
 async function load(){
   $('#logout').hidden = false; $('#statsLink').hidden = false;
   $('#root').innerHTML = `<div class="adm"><p class="fine">Loading…</p></div>`;
-  try { [data, chats] = await Promise.all([api({ action:'adminList' }), api({ action:'adminChats' }).catch(() => ({ chats: [], waiting: 0 }))]); if (chatNo) return openChat(chatNo); render(); } catch(e){ if (token()) $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
+  try { [data, chats, xl] = await Promise.all([api({ action:'adminList' }), api({ action:'adminChats' }).catch(() => ({ chats: [], waiting: 0 })), api({ action:'adminExpressList' }).catch(() => ({ open: [] }))]); if (chatNo) return openChat(chatNo); render(); } catch(e){ if (token()) $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" onclick="load()">Try again</button></div>`; }
 }
 
 function groupNames(r){
@@ -129,19 +130,19 @@ function render(){
   $('#root').innerHTML = `<div class="adm">
     <h1>${tab === 'pending' ? 'Payments to check' : tab === 'messages' ? 'Messages' : 'Confirmed orders'}</h1>
     <p class="fine" style="margin-top:0">${tab === 'pending' ? `Check each one against the MoMo statement for ${esc(data.momoNumber || 'the Sash Afrique number')}. Only confirmed payments become orders.` : tab === 'messages' ? 'Achievers chat from their order tracking page. Conversations waiting for a reply are at the top.' : 'Update order status in the Financial OS (Samples Orders).'}</p>
-    <div class="tabs"><button class="seg-b${tab==='pending'?' on':''}" data-tab="pending">To check (${p.length})</button><button class="seg-b${tab==='orders'?' on':''}" data-tab="orders">Orders</button><button class="seg-b${tab==='messages'?' on':''}" data-tab="messages">Messages${chats.waiting ? ' (' + chats.waiting + ')' : ''}</button></div>
+    <div class="tabs"><button class="seg-b${tab==='pending'?' on':''}" data-tab="pending">To check (${p.length + xl.open.length})</button><button class="seg-b${tab==='orders'?' on':''}" data-tab="orders">Orders</button><button class="seg-b${tab==='messages'?' on':''}" data-tab="messages">Messages${chats.waiting ? ' (' + chats.waiting + ')' : ''}</button></div>
     ${tab === 'messages' ? (chats.chats.length ? chats.chats.map(c => `
       <button type="button" class="clist${c.waiting ? ' wait' : ''}" data-chat="${esc(c.orderNo)}">
         <div class="ctop"><b>${esc(c.orderNo)} · ${esc(c.name)}</b>${c.waiting ? '<span class="wtag">REPLY</span>' : `<span class="fine" style="margin:0">${when(c.lastAt)}</span>`}</div>
         <div class="cl">${esc(c.last)}</div></button>`).join('') : `<p class="empty">No messages yet.</p>`)
-    : tab === 'pending' ? (p.length ? p.map(r => `
+    : tab === 'pending' ? xCards() + (p.length ? p.map(r => `
       <div class="pcard" data-ref="${esc(r.ref)}">
         <div class="ptop"><b>${esc(r.achiever_name)}${r.express === 'Yes' ? '<span class="tag exp">EXPRESS</span>' : ''}${r.kind === 'group' ? '<span class="tag exp">GROUP OF ' + esc(r.qty) + '</span>' : ''}</b><span class="pamt">${money(r.amount_due)}</span></div>
         <div class="meta"><a href="tel:${esc(r.phone)}" style="color:#fff">${esc(r.phone)}</a> · sent ${when(r.submitted_at)}</div>
         <div class="txn">${r.pay_method === 'bank' ? 'Bank transfer reference' : 'MoMo Transaction ID'}${r.order_no ? ' · order ' + esc(r.order_no) : ''}<b>${esc(r.momo_txn)}</b>Paid from: ${esc(r.momo_sender)}</div>
         ${details(r)}
         <div class="acts"><button class="bt no" data-act="reject">Reject</button><button class="bt ok" data-act="confirm">Confirm payment</button></div>
-      </div>`).join('') : `<p class="empty">Nothing to check right now.</p>`)
+      </div>`).join('') : xl.open.length ? '' : `<p class="empty">Nothing to check right now.</p>`)
     : (o.length ? o.map(r => `
       <div class="pcard">
         <div class="ptop"><b>${esc(r.order_no)} · ${esc(r.achiever_name)}${r.kind === 'group' ? ' · GROUP of ' + esc(r.qty) : ''}</b><span class="pamt">${money(r.amount_paid)}</span></div>
@@ -155,6 +156,7 @@ function render(){
   document.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => openChat(b.dataset.chat));
   $('#refresh').onclick = load;
   document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b));
+  document.querySelectorAll('[data-xact]').forEach(b => b.onclick = () => xAct(b));
   document.querySelectorAll('[data-receipt]').forEach(b => b.onclick = () => receiptLink(b));
   document.querySelectorAll('[data-tracklink]').forEach(b => b.onclick = () => receiptLink(b, true));
   document.querySelectorAll('[data-copynames]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copynames); toast('Names copied'); } catch(e){ prompt('Copy the names:', b.dataset.copynames); } });
@@ -273,6 +275,36 @@ async function receiptLink(btn, tracking){
     catch(e){ prompt(what + ' for ' + d.orderNo + ' (copy it):', link); }
   } catch(e){ toast(e.message); }
   btn.disabled = false;
+}
+
+/* ---------- Express top-ups ---------- */
+function xCards(){
+  return xl.open.map(x => `<div class="pcard" data-xref="${esc(x.ref)}" style="border-color:var(--gold)">
+    <div class="ptop"><b>${esc(x.orderNo)} · ${esc(x.name)}<span class="tag exp">${x.state === 'paid' ? 'EXPRESS TOP-UP' : 'WANTS EXPRESS'}</span></b><span class="pamt">${money(x.amount)}</span></div>
+    <div class="meta"><a href="tel:${esc(x.phone)}" style="color:#fff">${esc(x.phone)}</a> · sent ${when(x.at)} · ${esc(x.status)} · ready ${esc(x.readyNow)}</div>
+    ${x.state === 'paid' ? `<div class="txn">${x.method === 'bank' ? 'Bank transfer reference' : 'MoMo Transaction ID'} · order ${esc(x.orderNo)}<b>${esc(x.txn)}</b>Paid from: ${esc(x.sender)}</div>
+      <label class="meta" style="display:block">New ready date <input type="date" data-xdate value="${esc(xl.readyExpressDay)}" style="display:block;width:100%;min-height:46px;margin-top:6px;background:#0d0d0d;color:#fff;border:1.5px solid #333;border-radius:12px;padding:0 12px;font:16px var(--sans);color-scheme:dark"></label>
+      <div class="acts"><button class="bt no" data-xact="reject">Reject</button><button class="bt ok" data-xact="confirm">Confirm top-up</button></div>`
+    : `<p class="meta">The sash is already in production. Can you finish it by <b style="color:#fff">${esc(xl.readyExpress)}</b>? They pay only if you say yes.</p>
+      <div class="acts"><button class="bt no" data-xact="no">Not possible</button><button class="bt ok" data-xact="yes">Yes, we can</button></div>`}
+  </div>`).join('');
+}
+async function xAct(btn){
+  const card = btn.closest('[data-xref]'), x = xl.open.find(r => r.ref === card.dataset.xref), a = btn.dataset.xact; let body;
+  if (a === 'confirm'){
+    const readyDate = card.querySelector('[data-xdate]').value;
+    if (!confirm(`Confirm ${money(x.amount)} Express top-up for ${x.orderNo}?\nID ${x.txn}\n\nOnly confirm if it's on the statement. The order becomes Express, it is added to Revenue, and ${x.name} is texted the new ready date.`)) return;
+    body = { action:'adminExpressConfirm', ref: x.ref, readyDate };
+  } else if (a === 'reject'){
+    const reason = prompt(`Reject this top-up from ${x.name}? They will get an SMS to check the ID.\n\nReason (optional):`, 'Payment not found on statement'); if (reason === null) return;
+    body = { action:'adminExpressReject', ref: x.ref, reason };
+  } else {
+    if (!confirm(a === 'yes' ? `Tell ${x.name} that ${x.orderNo} can be Express? They will get an SMS to pay ${money(x.amount)}.` : `Tell ${x.name} that Express is not possible for ${x.orderNo}?`)) return;
+    body = { action:'adminExpressDecide', ref: x.ref, yes: a === 'yes' };
+  }
+  card.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { const d = await api(body); toast(a === 'confirm' ? `${d.orderNo} is now Express, ready ${d.readyDate}` : 'Done, achiever texted'); load(); }
+  catch(e){ toast(e.message); card.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
 
 async function act(btn){

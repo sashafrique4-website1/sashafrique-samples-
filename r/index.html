@@ -93,6 +93,7 @@ function render(r) {
       <dt>Paid on</dt><dd>${esc(r.paidOn)}</dd>
       <dt>Paid by</dt><dd>${esc(r.payMethod)}${r.payRef ? ' · ref ' + esc(r.payRef) : ''}</dd>
       ${r.express ? `<dt>Service</dt><dd>Express</dd>` : ''}
+      <span id="xpaid" style="display:contents"></span>
       ${r.group ? `<dt>Sashes</dt><dd>${esc(r.qty)}${r.discountPct ? ' · ' + esc(r.discountPct) + '% group discount' : ''}</dd>` : ''}
     </dl>
 
@@ -117,6 +118,12 @@ function render(r) {
     const j = await res.json();
     if (!j.ok) return problem('We could not open this receipt', j.error || 'Please try again in a moment.');
     render(j.data);
+    // if they upgraded to Express later, show that payment too
+    try {
+      const x = await (await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ action:'expressGet', id }) })).json();
+      const el = document.getElementById('xpaid');
+      if (el && x.ok && x.data.state === 'confirmed') el.innerHTML = `<dt>First payment</dt><dd>${ghs(j.data.total - x.data.amount)}</dd><dt>Express top-up</dt><dd>${ghs(x.data.amount)}${x.data.payRef ? ' · ref ' + esc(x.data.payRef) : ''}</dd>`;
+    } catch (e) {}
   } catch (e) {
     problem('We could not load your receipt', 'Please check your internet connection and try again.');
   }
