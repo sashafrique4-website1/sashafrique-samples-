@@ -25,6 +25,19 @@
   .bub small{ display:block; font-size:11.5px; opacity:.65; margin-top:4px; }
   .compose textarea{ width:100%; min-height:84px; background:#0d0d0d; color:#fff; border:1.5px solid #333; border-radius:12px; padding:12px; font:16px var(--sans); resize:vertical; }
   .compose textarea:focus{ outline:none; border-color:var(--gold); }
+  .fimgb{ display:block; padding:0; border:0; background:none; cursor:pointer; margin:-2px -4px 4px; }
+  .fimg{ display:block; max-width:220px; max-height:260px; min-width:80px; min-height:60px; border-radius:10px; background:#333; object-fit:cover; }
+  .fpdf{ display:flex; align-items:center; gap:8px; border:0; background:rgba(0,0,0,.18); color:inherit; font:600 14px var(--sans); padding:8px 10px; border-radius:10px; cursor:pointer; margin-bottom:4px; text-align:left; overflow-wrap:anywhere; }
+  .pdfi{ display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:26px; border-radius:6px; background:#c62828; color:#fff; font:700 11px var(--sans); }
+  .pend{ display:flex; align-items:center; gap:10px; border:1.5px solid #333; border-radius:12px; padding:8px; margin-bottom:8px; }
+  .pend img{ width:48px; height:48px; object-fit:cover; border-radius:8px; }
+  .pend .pn{ flex:1; font-size:14px; color:#ddd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .px{ background:none; border:0; color:#aaa; font-size:18px; width:40px; height:40px; cursor:pointer; }
+  .crow{ display:grid; grid-template-columns:52px 1fr; gap:8px; }
+  .attach{ height:52px; border-radius:12px; border:1.5px solid #3a3a3a; background:transparent; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .attach svg{ width:22px; height:22px; }
+  .crow .bt{ width:100%; }
+  .attach{ height:48px; border-radius:999px; }
   .onpage{ font-size:12.5px; color:#7ddc8f; }
   .pcard{ background:var(--panel); border:1px solid var(--hairline); border-radius:var(--radius); padding:14px; margin:12px 0; }
   .ptop{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
@@ -168,27 +181,87 @@ function drawChat(scroll){
     <h1 style="margin-top:4px">${esc(c.orderNo)} · ${esc(c.name)}</h1>
     <div class="meta">${esc(c.status)} · ${esc(c.pattern)}${c.group ? ' · group of ' + esc(c.qty) : ''} · ready ${esc(c.readyDate)}</div>
     <div class="onpage" id="onpage" ${c.onPage ? '' : 'hidden'}>● On their tracking page now</div>
-    <div class="thread">${c.messages.map(m => `<div class="bub ${m.from === 'team' ? 't' : 'a'}">${esc(m.text)}<small>${m.from === 'team' ? 'Sash Afrique' : esc(String(c.name).split(' ')[0])} · ${when(m.at)}</small></div>`).join('') || '<p class="empty">No messages yet.</p>'}</div>
-    <div class="compose"><textarea id="reply" maxlength="600" placeholder="Write your reply…"></textarea>
-      <button class="bt ok" style="width:100%;margin-top:8px" id="send">Send reply</button>
+    <div class="thread">${c.messages.map(m => `<div class="bub ${m.from === 'team' ? 't' : 'a'}">${fileBubble(m.file)}${esc(m.text)}<small>${m.from === 'team' ? 'Sash Afrique' : esc(String(c.name).split(' ')[0])} · ${when(m.at)}</small></div>`).join('') || '<p class="empty">No messages yet.</p>'}</div>
+    <div class="compose">${pendChip()}<textarea id="reply" maxlength="600" placeholder="Write your reply…"></textarea>
+      <div class="crow" style="margin-top:8px"><button type="button" class="attach" id="attach" aria-label="Add a photo or PDF" title="Add a photo or PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><button class="bt ok" id="send">Send reply</button></div>
+      <input type="file" id="fileinp" accept="image/*,application/pdf" hidden>
       <p class="fine">If ${esc(String(c.name).split(' ')[0])} has left the page, they get one SMS telling them you replied.</p></div>
   </div>`;
   $('#reply').value = draft;
   $('#back').onclick = closeChat;
   $('#send').onclick = sendReply;
+  hookFiles($('#root'));
   if (scroll) window.scrollTo(0, document.body.scrollHeight);
 }
 async function sendReply(){
-  const t = $('#reply').value.trim(); if (!t) return;
+  const t = $('#reply').value.trim(); if (!t && !pend) return;
   $('#send').disabled = true; $('#send').textContent = 'Sending…';
-  try { chat = await api({ action:'adminChatSend', orderNo: chatNo, text: t }); $('#reply').value = ''; drawChat(true); toast('Reply sent'); }
+  try { chat = await api({ action:'adminChatSend', orderNo: chatNo, text: t, file: pend ? { name: pend.name, type: pend.type, data: pend.data } : null }); $('#reply').value = ''; if (pend && pend.url) URL.revokeObjectURL(pend.url); pend = null; drawChat(true); toast('Reply sent'); }
   catch(e){ toast(e.message); $('#send').disabled = false; $('#send').textContent = 'Send reply'; }
 }
 async function closeChat(){
+  if (pend && pend.url) URL.revokeObjectURL(pend.url); pend = null;
   stopChat(); chatNo = ''; chat = null; tab = 'messages';
   try { chats = await api({ action:'adminChats' }); } catch(e){}
   render();
 }
+/* ---------- chat files: shrink photos, attach, show ---------- */
+const FILE_MAX = 5 * 1024 * 1024;
+let pend = null;                    // the file waiting to be sent: { name, type, data, url }
+const fileCache = {};               // fileId -> blob URL
+function readAsDataURL(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }); }
+async function shrinkPhoto(file) {
+  if (file.type === 'image/gif') return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const out = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+    return out ? new File([out], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch (e) { return file; } finally { URL.revokeObjectURL(url); }
+}
+async function pickFile(file) {
+  if (!file) return;
+  const isImg = /^image\//.test(file.type), isPdf = file.type === 'application/pdf';
+  if (!isImg && !isPdf) { toastErr('Only photos and PDF files can be sent.'); return; }
+  const f = isImg ? await shrinkPhoto(file) : file;
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type) && !isPdf) { toastErr('This photo type cannot be sent. Please take a screenshot of it and send that.'); return; }
+  if (f.size > FILE_MAX) { toastErr('This file is too big. Please send one under 5 MB.'); return; }
+  pend = { name: f.name || (isPdf ? 'document.pdf' : 'photo.jpg'), type: f.type, data: await readAsDataURL(f), url: isImg ? URL.createObjectURL(f) : '' };
+  redraw();
+}
+function pendChip() {
+  if (!pend) return '';
+  return `<div class="pend">${pend.url ? `<img src="${pend.url}" alt="">` : '<span class="pdfi">PDF</span>'}<span class="pn">${esc(pend.name)}</span><button type="button" class="px" id="unpend" aria-label="Remove file">✕</button></div>`;
+}
+function fileBubble(f) {
+  if (!f) return '';
+  return f.type === 'application/pdf'
+    ? `<button type="button" class="fpdf" data-fid="${esc(f.id)}" data-fname="${esc(f.name)}" data-ftype="${esc(f.type)}"><span class="pdfi">PDF</span>${esc(f.name)}</button>`
+    : `<button type="button" class="fimgb" data-fid="${esc(f.id)}" data-fname="${esc(f.name)}" data-ftype="${esc(f.type)}"><img class="fimg" data-src="${esc(f.id)}" alt="${esc(f.name)}"></button>`;
+}
+async function fileURL(id, type) {
+  if (fileCache[id]) return fileCache[id];
+  const d = await getFile(id);
+  const bin = atob(d.data), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return (fileCache[id] = URL.createObjectURL(new Blob([arr], { type: d.type || type })));
+}
+function hookFiles(root) {
+  root.querySelectorAll('img[data-src]').forEach(async img => { try { img.src = await fileURL(img.dataset.src, 'image/jpeg'); } catch (e) { img.alt = 'Could not load photo'; } });
+  root.querySelectorAll('[data-fid]').forEach(b => b.onclick = async () => {
+    const w = window.open('', '_blank');
+    try { const u = await fileURL(b.dataset.fid, b.dataset.ftype); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); toastErr('Could not open the file. Please try again.'); }
+  });
+  const pick = root.querySelector('#attach'), inp = root.querySelector('#fileinp');
+  if (pick && inp) { pick.onclick = () => inp.click(); inp.onchange = () => { pickFile(inp.files[0]); inp.value = ''; }; }
+  const un = root.querySelector('#unpend'); if (un) un.onclick = () => { if (pend && pend.url) URL.revokeObjectURL(pend.url); pend = null; redraw(); };
+}
+
+const redraw = () => drawChat(false);
+const toastErr = m => toast(m);
+const getFile = fileId => api({ action:'adminChatFile', orderNo: chatNo, fileId });
 
 async function receiptLink(btn, tracking){
   btn.disabled = true;
