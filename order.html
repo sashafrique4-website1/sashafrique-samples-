@@ -147,7 +147,8 @@ function wovenIssue(text){
   try { list = (await (await fetch('patterns.json')).json()).patterns || []; }
   catch(e){ $('#app').innerHTML = `<p class="loading">Could not load the patterns. Please refresh.</p>`; return; }
   const saved = load();
-  const id = q.get('id') || (saved && saved.patternId);
+  const ALIASES = { 'kofi-annan': 'sernam' };   // old links keep working, as on the pattern page
+  const asked = q.get('id') || (saved && saved.patternId), id = ALIASES[asked] || asked;
   P = list.find(p => p.id === id);
   if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
   $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
@@ -157,8 +158,10 @@ function wovenIssue(text){
   S = !saved ? fresh : saved.patternId === P.id ? { ...fresh, ...saved } : { ...fresh, ...saved, patternId: P.id, mode: modes()[0], linkMode: '', orderNo: '', momoTxn: '', momoSender: '' };
   if (q.get('m') && modes().includes(q.get('m')) && S.linkMode !== q.get('m')) S.mode = q.get('m');
   S.linkMode = q.get('m') || '';
+  const modeChanged = saved && saved.patternId === P.id && saved.mode !== S.mode;
   if (!modes().includes(S.mode)) S.mode = modes()[0];
   step = (saved && saved.patternId === P.id) ? Math.min(saved.step || 0, STEPS.length - 1) : 0;
+  if (modeChanged && step > 1) step = 1;   // woven has word limits, so check their words again
   resumed = step > 0;
   if (!S.mode){ $('#app').innerHTML = `<div class="card"><p>This pattern can't be ordered online yet. <a href="https://wa.me/${WHATSAPP}">Chat with us on WhatsApp</a>.</p></div>`; return; }
   $('#paybar').hidden = false;
@@ -507,6 +510,7 @@ function orderPayload(){
   return o;
 }
 async function loadQuote(){
+  quote = null;   // never show the last price while the new one is loading
   try {
     if (!CFG) { CFG = safeCfg(await api({ action:'config' })); if (step === 3) { const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); } }
     quote = await api({ action:'quote', order: orderPayload() });
@@ -689,7 +693,7 @@ function sashSvg(st){
     <path d="M${LX},${TOP+10} C${LX},${TOP-50} ${RX+SW},${TOP-50} ${RX+SW},${TOP+10} L${RX},${TOP+10} C${RX},${TOP-22} ${LX+SW},${TOP-22} ${LX+SW},${TOP+10} Z" fill="${st.body}" stroke="#2a2a2a"/>
     ${[LX, RX].map(x => `<rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="${st.body}"/>${positions.map(y => band(x, y)).join('')}
       <rect x="${x}" y="${TOP}" width="${SW}" height="${BOT-TOP}" fill="url(#shade)"/>
-      ${Array.from({length:12}, (_, i) => `<line x1="${x + 3 + i*5.5}" y1="${BOT}" x2="${x + 3 + i*5.5}" y2="${BOT+14}" stroke="${st.bands[0] ? st.bands[0].c : '#FAB202'}" stroke-width="1.6"/>`).join('')}`).join('')}
+      ${[['#484848', 4.7], ['#000', 3.9]].map(([c, w]) => Array.from({length:12}, (_, i) => `<line class="tassel" x1="${x + 3 + i*5.5}" y1="${BOT}" x2="${x + 3 + i*5.5}" y2="${BOT+14}" stroke="${c}" stroke-width="${w}"/>`).join('')).join('')}`).join('')}
     ${fo(LX, upperTop, SW, upperH, logo2 || extra)}
     ${fo(RX, upperTop, SW, upperH, logo)}
     ${fo(LX, lowerTop, SW, lowerH, `<div class="sv-name">${words(S.nameOnSash)}</div>`)}
@@ -697,13 +701,34 @@ function sashSvg(st){
   </svg>`;
 }
 
+// Long names and verses: shrink the words until every one shows in full, and never split a name in two.
+async function fitText(svgText){
+  try { await document.fonts.load('14px "Bebas Neue"'); } catch(e){}
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-9999px;top:0;width:300px;visibility:hidden';
+  box.innerHTML = svgText; document.body.appendChild(box);
+  try {
+    box.querySelectorAll('.sv-box').forEach(b => {
+      const words = [...b.querySelectorAll('.sv-name,.sv-small,.sv-words,.sv-adinkra span')];
+      if (!words.length) return;
+      const base = words.map(w => parseFloat(getComputedStyle(w).fontSize));
+      const fits = () => { const k = [...b.children]; return k.reduce((a, c) => a + c.offsetHeight, 0) + (k.length - 1) * 9 <= b.clientHeight && words.every(w => w.offsetWidth <= b.clientWidth && w.scrollWidth <= b.clientWidth); };
+      words.forEach(w => w.style.overflowWrap = 'normal');
+      let k = 1;
+      while (!fits() && k > .4){ k -= .05; words.forEach((w, i) => w.style.fontSize = (base[i] * k).toFixed(2) + 'px'); }
+      if (!fits()) words.forEach(w => w.style.overflowWrap = '');
+    });
+    return box.innerHTML;
+  } finally { box.remove(); }
+}
+
 async function openPreview(){
   if (window.saTrack) saTrack.event('preview', { pattern:P.id });
   $('#pvBody').innerHTML = `<p class="pv-meta">Drawing your sash…</p>`;
   $('#previewSheet').hidden = false;
   $('#pvClose').focus();
-  const st = await readStripes(img());
-  $('#pvBody').innerHTML = `<div class="pv-wrap">${sashSvg(st)}</div>
+  const st = await readStripes(img()), drawn = await fitText(sashSvg(st));
+  $('#pvBody').innerHTML = `<div class="pv-wrap">${drawn}</div>
   <p class="pv-meta">${esc(P.name)} · ${S.mode === 'woven' ? 'Woven' : 'Embroidery'}${S.express ? ' · Express' : ''}</p>`;
 }
 $('#pvClose').onclick = () => { $('#previewSheet').hidden = true; };

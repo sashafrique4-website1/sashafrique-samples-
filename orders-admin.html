@@ -168,12 +168,14 @@ function stopChat(){ if (chatTimer){ clearInterval(chatTimer); chatTimer = null;
 async function openChat(no){
   stopChat(); chatNo = no; tab = 'messages';
   $('#root').innerHTML = `<div class="adm"><p class="fine">Opening ${esc(no)}…</p></div>`;
-  try { chat = await api({ action:'adminChat', orderNo: no }); drawChat(true); chatTimer = setInterval(pollChat, 10000); }
+  try { const c = await api({ action:'adminChat', orderNo: no }); if (no !== chatNo) return; chat = c; drawChat(true); stopChat(); chatTimer = setInterval(pollChat, 10000); }
   catch(e){ chatNo = ''; $('#root').innerHTML = `<div class="adm"><p class="err">${esc(e.message)}</p><button class="bt ok" id="back">Back to messages</button></div>`; $('#back').onclick = closeChat; }
 }
 async function pollChat(){
   if (!chatNo || document.hidden) return;
-  try { const c = await api({ action:'adminChat', orderNo: chatNo }); const grew = c.messages.length !== chat.messages.length; chat = c; if (grew) drawChat(true); else { const o = $('#onpage'); if (o) o.hidden = !chat.onPage; } } catch(e){}
+  const no = chatNo;
+  try { const c = await api({ action:'adminChat', orderNo: no }); if (no !== chatNo || !chat) return;   // they moved to another conversation meanwhile
+    const grew = c.messages.length !== chat.messages.length; chat = c; if (grew) drawChat(true); else { const o = $('#onpage'); if (o) o.hidden = !chat.onPage; } } catch(e){}
 }
 function drawChat(scroll){
   const draft = $('#reply') ? $('#reply').value : '';

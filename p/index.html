@@ -242,8 +242,8 @@ async function drawSash(S){
     const g = cx.createLinearGradient(z(x), 0, z(x + SW), 0);
     g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
     cx.fillStyle = g; cx.fillRect(z(x), z(TOP), z(SW), z(BOT - TOP));
-    cx.strokeStyle = st.bands[0] ? st.bands[0].c : '#FAB202'; cx.lineWidth = 1.6 * SC;
-    for (let i = 0; i < 12; i++){ cx.beginPath(); cx.moveTo(z(x + 3 + i * 5.5), z(BOT)); cx.lineTo(z(x + 3 + i * 5.5), z(BOT + 14)); cx.stroke(); }
+    // black tassels on every pattern; the grey edge keeps them visible on the dark background
+    for (const [c, w] of [['#484848', 4.7], ['#000', 3.9]]) for (let i = 0; i < 12; i++){ cx.strokeStyle = c; cx.lineWidth = w * SC; cx.beginPath(); cx.moveTo(z(x + 3 + i * 5.5), z(BOT)); cx.lineTo(z(x + 3 + i * 5.5), z(BOT + 14)); cx.stroke(); }
   }
   const upperTop = positions[0] + bandH + 8, upperH = positions[1] - upperTop - 8;
   const lowerTop = positions[1] + bandH + 8, lowerH = positions[2] - lowerTop - 8;

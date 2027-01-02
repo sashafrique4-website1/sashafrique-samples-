@@ -184,7 +184,8 @@ function nameIssues(){
   try { list = (await (await fetch('patterns.json')).json()).patterns || []; }
   catch(e){ $('#app').innerHTML = `<p class="loading">Could not load the patterns. Please refresh.</p>`; return; }
   const saved = load();
-  const id = q.get('id') || (saved && saved.patternId);
+  const ALIASES = { 'kofi-annan': 'sernam' };   // old links keep working, as on the pattern page
+  const asked = q.get('id') || (saved && saved.patternId), id = ALIASES[asked] || asked;
   P = list.find(p => p.id === id);
   if (!P){ $('#app').innerHTML = `<div class="card"><p>Choose a pattern first, then tap <b>Order for a class or group</b>.</p><a class="btn-ghost" href="index.html">See all patterns</a></div>`; return; }
   $('#backLink').href = 'pattern.html?id=' + encodeURIComponent(P.id);
@@ -194,8 +195,10 @@ function nameIssues(){
   S = (saved && saved.patternId === P.id) ? { ...fresh, ...saved } : (saved && saved.namesText ? { ...fresh, namesText: saved.namesText, course: saved.course || '', institution: saved.institution || '' } : fresh);
   if (q.get('m') && modes().includes(q.get('m')) && S.linkMode !== q.get('m')) S.mode = q.get('m');
   S.linkMode = q.get('m') || '';
+  const modeChanged = saved && saved.patternId === P.id && saved.mode !== S.mode;
   if (!modes().includes(S.mode)) S.mode = modes()[0];
   step = (saved && saved.patternId === P.id) ? Math.min(saved.step || 0, STEPS.length - 1) : 0;
+  if (modeChanged && step > 1) step = 1;   // woven has word limits, so check the names again
   resumed = step > 0;
   if (!S.mode){ $('#app').innerHTML = `<div class="card"><p>This pattern can't be ordered online yet. <a href="https://wa.me/${WHATSAPP}">Chat with us on WhatsApp</a>.</p></div>`; return; }
   $('#paybar').hidden = false;
@@ -577,6 +580,7 @@ function orderPayload(){
   return o;
 }
 async function loadQuote(){
+  quote = null;   // never show the last price while the new one is loading
   try {
     if (!CFG) { CFG = safeCfg(await api({ action:'config' })); if (CFG.group) G = CFG.group; if (step === 4) { const y = window.scrollY; $('#app').innerHTML = viewReview(); bind(); window.scrollTo(0, y); } }
     quote = await api({ action:'groupQuote', order: { patternId: P.id, mode: S.mode, qty: qty(), hold: true, orderNo: S.orderNo || '' } });

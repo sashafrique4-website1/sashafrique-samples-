@@ -6,6 +6,7 @@
   var API = 'https://script.google.com/macros/s/AKfycbwf_Ft1mT9Ozfp2WODcYMuYhxblZpTmOHmyixR5fOFpDgpyrbkwkdpsL4bY4tAcVODOnQ/exec';
   var path = location.pathname;
   var page = /\/r\/?$|\/r\/index\.html$/.test(path) ? 'receipt'
+    : /\/(t|d|p)\/(index\.html)?$/.test(path) ? 'other'          // tracking, delivery and production pages are not the gallery
     : /pattern\.html$/.test(path) ? 'pattern'
     : /group\.html$/.test(path) ? 'group'
     : /order\.html$/.test(path) ? 'order'
